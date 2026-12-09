@@ -19,6 +19,7 @@
   "panel.scope.subagent": "子智能体",
   "panel.mode.every": "每轮前置",
   "panel.mode.first": "仅首轮",
+  "panel.mode.compaction": "首次 + 压缩后",
   "panel.mode.lifecycle": "生命周期",
   "panel.status.active": "活跃",
   "panel.status.paused": "暂停",

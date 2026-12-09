@@ -23,7 +23,11 @@ export type PromptScope = 'main' | 'subagent'
  * - `subagent_lifecycle` — inject once when the subagent starts, plus one
  *   re-anchor note after a context fold and once when the agent resumes.
  */
-export type InjectMode = 'main_every_turn' | 'main_first_turn' | 'subagent_lifecycle'
+export type InjectMode =
+  | 'main_every_turn'
+  | 'main_first_turn'
+  | 'main_first_and_compaction'
+  | 'subagent_lifecycle'
 
 /** A stored prompt. */
 export interface Prompt {
@@ -265,7 +269,9 @@ function normalizeTags(tags: readonly string[] | undefined): string[] {
 }
 
 function defaultInjectMode(scope: PromptScope): InjectMode {
-  return scope === 'subagent' ? 'subagent_lifecycle' : 'main_every_turn'
+  // A main session gets the prompt in its first turn and again after every
+  // compression: the rule stays in the context exactly as long as it can.
+  return scope === 'subagent' ? 'subagent_lifecycle' : 'main_first_and_compaction'
 }
 
 /**

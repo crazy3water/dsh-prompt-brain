@@ -11,9 +11,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-const { openDatabase, PromptStore, registerSubagentLifecycle } = await import(
-  '../lib/index.js'
-)
+const { openDatabase, PromptStore, registerSubagentLifecycle, InjectionPolicy } =
+  await import('../lib/index.js')
 
 /** A host context that records the listeners the plugin installs. */
 function fakeContext() {
@@ -42,7 +41,8 @@ async function withLifecycle(run) {
   const database = openDatabase({ path: join(directory, 'brain.db') })
   const store = new PromptStore(database.db)
   const { ctx, listeners } = fakeContext()
-  registerSubagentLifecycle(ctx, store)
+  const policy = new InjectionPolicy()
+  registerSubagentLifecycle(ctx, store, policy)
   try {
     await run({ store, listeners })
   } finally {
@@ -340,7 +340,8 @@ test('a failing lookup never breaks the step', async () => {
   const database = openDatabase({ path: join(directory, 'brain.db') })
   const store = new PromptStore(database.db)
   const { ctx, listeners } = fakeContext()
-  registerSubagentLifecycle(ctx, store)
+  const policy = new InjectionPolicy()
+  registerSubagentLifecycle(ctx, store, policy)
   try {
     const original = store.resolveSubagentInjections.bind(store)
     store.resolveSubagentInjections = () => {
@@ -385,7 +386,8 @@ test('a main session step never touches the database', async () => {
   const database = openDatabase({ path: join(directory, 'brain.db') })
   const store = new PromptStore(database.db)
   const { ctx, listeners } = fakeContext()
-  registerSubagentLifecycle(ctx, store)
+  const policy = new InjectionPolicy()
+  registerSubagentLifecycle(ctx, store, policy)
   try {
     let lookups = 0
     const original = store.resolveSubagentInjections.bind(store)

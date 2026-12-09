@@ -175,9 +175,14 @@ task ends.
 
 | Mode | Behaviour | Pick it when |
 | --- | --- | --- |
-| **Every turn** *(default)* | inserted on every turn | you want the strongest protection against context compaction |
+| **First turn + after compaction** *(default)* | inserted in the first turn, and again in the first turn after the context was folded | you want the rule to hold for the whole session without repeating it every turn |
+| **Every turn** | inserted on every turn | the agent keeps ignoring the rule, and you want the strongest protection against compaction |
 | **First turn only** | inserted once | the session is short and you want to save tokens |
 | **Lifecycle** | inserted in the first turn of a subagent, plus one reminder after its context is folded | the prompt is meant for subagents |
+
+The plugin knows when your context was folded, so "first turn + after
+compaction" really means *the prompt is in the model's context exactly as
+long as the context can hold it* — no more, no less.
 
 ## Searching
 

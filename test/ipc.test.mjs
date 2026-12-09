@@ -12,9 +12,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-const { openDatabase, PromptStore, registerIpcRoutes, API_BASE } = await import(
-  '../lib/index.js'
-)
+const { openDatabase, PromptStore, registerIpcRoutes, InjectionPolicy, API_BASE } =
+  await import('../lib/index.js')
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -69,7 +68,7 @@ test('every route the client calls is registered by the host', () => {
   const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
   const database = openDatabase({ path: join(directory, 'brain.db') })
   try {
-    registerIpcRoutes(ctx, new PromptStore(database.db))
+    registerIpcRoutes(ctx, new PromptStore(database.db), new InjectionPolicy())
     const wanted = clientRoutes()
     const registered = hostRoutes(routes)
     assert.ok(wanted.size >= 15, `expected many client routes, found ${wanted.size}`)
@@ -90,7 +89,7 @@ test('a route answers with the uniform envelope', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
   const database = openDatabase({ path: join(directory, 'brain.db') })
   try {
-    registerIpcRoutes(ctx, new PromptStore(database.db))
+    registerIpcRoutes(ctx, new PromptStore(database.db), new InjectionPolicy())
     const route = routes.get(`${API_BASE}/create-prompt`)
     const response = await route.fetch(
       new Request('http://localhost' + API_BASE + '/create-prompt', {
@@ -113,7 +112,7 @@ test('a bad request answers with an error envelope', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
   const database = openDatabase({ path: join(directory, 'brain.db') })
   try {
-    registerIpcRoutes(ctx, new PromptStore(database.db))
+    registerIpcRoutes(ctx, new PromptStore(database.db), new InjectionPolicy())
     const route = routes.get(`${API_BASE}/create-prompt`)
     const response = await route.fetch(
       new Request('http://localhost' + API_BASE + '/create-prompt', {
@@ -137,7 +136,7 @@ test('the injected block travels through the wire unchanged', async () => {
   const database = openDatabase({ path: join(directory, 'brain.db') })
   try {
     const store = new PromptStore(database.db)
-    registerIpcRoutes(ctx, store)
+    registerIpcRoutes(ctx, store, new InjectionPolicy())
     const prompt = store.createPrompt({
       title: 'House rules',
       content: 'Always answer in Chinese.',
@@ -157,9 +156,61 @@ test('the injected block travels through the wire unchanged', async () => {
     const injection = envelope.value.injections[0]
     assert.equal(injection.title, 'House rules')
     assert.equal(injection.content, 'Always answer in Chinese.')
-    assert.equal(injection.injectMode, 'main_every_turn')
+    assert.equal(injection.injectMode, 'main_first_and_compaction')
     assert.equal(injection.alreadyInjected, false)
     assert.equal(typeof injection.bindingId, 'number')
+    // The host says whether this turn must carry the block.
+    assert.equal(injection.inject, true)
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('the turn carries the prompt again exactly when the context lost it', async () => {
+  // The whole point of the "first turn + after a compression" mode: the
+  // prompt is in the context as long as the context can hold it.
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  const policy = new InjectionPolicy()
+  try {
+    const store = new PromptStore(database.db)
+    registerIpcRoutes(ctx, store, policy)
+    const prompt = store.createPrompt({
+      title: 'House rules',
+      content: 'Always answer in Chinese.',
+      injectMode: 'main_first_and_compaction',
+    })
+    const binding = store.createBinding({
+      promptId: prompt.id,
+      sessionId: 'S1',
+      scope: 'main',
+      injectMode: 'main_first_and_compaction',
+    })
+
+    const ask = async () => {
+      const route = routes.get(`${API_BASE}/resolve-injections`)
+      const response = await route.fetch(
+        new Request('http://localhost' + API_BASE + '/resolve-injections', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId: 'S1', scope: 'main' }),
+        }),
+      )
+      const envelope = await response.json()
+      return envelope.value.injections[0]
+    }
+
+    // The first turn carries it.
+    assert.equal((await ask()).inject, true)
+
+    // The prompt is in the context now: the next turn does not repeat it.
+    store.markInjected(binding.id, 'first')
+    assert.equal((await ask()).inject, false)
+
+    // The context was folded: the prompt is gone, the next turn carries it.
+    policy.recordCompaction('S1', Date.now() + 1000)
+    assert.equal((await ask()).inject, true)
   } finally {
     database.close()
     rmSync(directory, { recursive: true, force: true })

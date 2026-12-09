@@ -21,6 +21,8 @@ function injection(overrides = {}) {
     bindingId: 1,
     injectMode: 'main_every_turn',
     alreadyInjected: false,
+    // The host says whether this turn must carry the block.
+    inject: true,
     ...overrides,
   }
 }
@@ -100,7 +102,12 @@ test('a suppressed prompt stays out of the draft', () => {
 })
 
 test('the first-turn mode stops after the first injection', () => {
-  const once = injection({ injectMode: 'main_first_turn', alreadyInjected: true })
+  // The host says this turn does not need the prompt any more.
+  const once = injection({
+    injectMode: 'main_first_turn',
+    alreadyInjected: true,
+    inject: false,
+  })
   const decision = decideInjection(
     { previousDraft: '', draft: 'hello', phase: 'plain' },
     [once],
@@ -131,4 +138,21 @@ test('the block helpers agree with each other', () => {
   assert.ok(hasBlock(block, 'Title'))
   assert.ok(!hasBlock(block, 'Other'))
   assert.match(block, /【提示词块 · Title】/)
+})
+
+test('a prompt the host does not ask for stays out of the draft', () => {
+  // The host knows the prompt is still in the context: this turn does not
+  // have to carry it again.
+  const settled = injection({
+    injectMode: 'main_first_and_compaction',
+    alreadyInjected: true,
+    inject: false,
+  })
+  const decision = decideInjection(
+    { previousDraft: '', draft: 'hello', phase: 'plain' },
+    [settled],
+    [],
+  )
+  assert.equal(decision.text, '')
+  assert.equal(decision.injections.length, 0)
 })

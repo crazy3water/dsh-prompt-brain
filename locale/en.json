@@ -19,6 +19,7 @@
   "panel.scope.subagent": "Subagent",
   "panel.mode.every": "Every turn",
   "panel.mode.first": "First turn only",
+  "panel.mode.compaction": "First turn + after compaction",
   "panel.mode.lifecycle": "Lifecycle",
   "panel.status.active": "Active",
   "panel.status.paused": "Paused",

@@ -22,7 +22,11 @@ export interface WirePrompt {
   tags: string[]
   status: 'active' | 'paused' | 'archived'
   scope: 'main' | 'subagent'
-  injectMode: 'main_every_turn' | 'main_first_turn' | 'subagent_lifecycle'
+  injectMode:
+    | 'main_every_turn'
+    | 'main_first_turn'
+    | 'main_first_and_compaction'
+    | 'subagent_lifecycle'
   createdAt: number
   updatedAt: number
 }
@@ -33,7 +37,11 @@ export interface WireBinding {
   promptId: string
   sessionId: string
   scope: 'main' | 'subagent'
-  injectMode: 'main_every_turn' | 'main_first_turn' | 'subagent_lifecycle'
+  injectMode:
+    | 'main_every_turn'
+    | 'main_first_turn'
+    | 'main_first_and_compaction'
+    | 'subagent_lifecycle'
   active: boolean
   createdAt: number
   updatedAt: number
@@ -56,6 +64,13 @@ export interface WireInjection {
   bindingId: number
   injectMode: WirePrompt['injectMode']
   alreadyInjected: boolean
+  /**
+   * Whether THIS turn must carry the block.
+   *
+   * The host decides: it knows when the context was last folded, so it can
+   * tell a turn that still carries the prompt from one that lost it.
+   */
+  inject: boolean
 }
 
 /** Uniform envelope used by every route. */

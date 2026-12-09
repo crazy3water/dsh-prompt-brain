@@ -8,9 +8,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 // The bundle exports the plugin surface plus the pieces the tests need.
-const { openDatabase, PromptStore, registerIpcRoutes } = await import(
-  '../lib/index.js'
-)
+const { openDatabase, PromptStore, registerIpcRoutes, InjectionPolicy } =
+  await import('../lib/index.js')
 
 /** Create an isolated database in a temporary directory. */
 function withStore(run) {
@@ -229,7 +228,7 @@ test('the ipc bridge answers on the documented routes', async () => {
     const database = openDatabase({ path: join(directory, 'brain.db') })
     const store = new PromptStore(database.db)
     const { ctx, routes } = fakeContext()
-    registerIpcRoutes(ctx, store)
+    registerIpcRoutes(ctx, store, new InjectionPolicy())
 
     const created = await call(routes, 'create-prompt', {
       title: 'Through the route',

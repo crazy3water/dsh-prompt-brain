@@ -18,6 +18,7 @@ import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 // The compaction package declares the `compaction/*` session events.
 import type { CompactionResult } from '@deepseek-ai/dsh-compaction/types'
 import type { PromptStore } from './store'
+import type { InjectionPolicy } from './policy'
 import { buildPromptBlock, buildReanchorNote } from '../shared/protocol'
 
 /** One injection that is waiting for the next step of a subagent. */
@@ -99,7 +100,11 @@ function createUserMessage(text: string): UserMessage {
 /**
  * Install the subagent injection hooks on the host context.
  */
-export function registerSubagentLifecycle(ctx: Context, store: PromptStore): void {
+export function registerSubagentLifecycle(
+  ctx: Context,
+  store: PromptStore,
+  policy: InjectionPolicy,
+): void {
   /** Injections that are waiting for the next step of a subagent. */
   const pending = new Map<string, PendingInjection[]>()
   /** Subagent sessions we have seen, so disposal can still find the parent. */
@@ -163,6 +168,10 @@ export function registerSubagentLifecycle(ctx: Context, store: PromptStore): voi
   ctx.on('session/event', (session, event) => {
     try {
       if (!session || event.type !== 'compaction/end') return
+      // Every session notes the fold: the main session needs it to know that
+      // its prompt left the context, a subagent needs it to add one short
+      // re-anchor note.
+      policy.recordCompaction(String(session.id), event.time)
       const header = session.header
       if (header.origin !== 'subagent') return
       const sessionId = String(session.id)

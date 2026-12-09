@@ -10,6 +10,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import { API_BASE } from '../shared/protocol'
 import type { PromptStore, PromptScope, PromptStatus, InjectMode } from './store'
+import type { InjectionPolicy } from './policy'
 
 /** A route handler that receives the decoded JSON body. */
 type RouteHandler<TBody = unknown> = (
@@ -137,7 +138,11 @@ function registerRoute(
 /**
  * Install every IPC route for the prompt brain.
  */
-export function registerIpcRoutes(ctx: Context, store: PromptStore): void {
+export function registerIpcRoutes(
+  ctx: Context,
+  store: PromptStore,
+  policy: InjectionPolicy,
+): void {
   registerRoute(ctx, 'list-prompts', 'list-prompts', (body) => {
     const input = (body ?? {}) as Record<string, unknown>
     const prompts = store.listPrompts({
@@ -302,6 +307,10 @@ export function registerIpcRoutes(ctx: Context, store: PromptStore): void {
         bindingId: binding.id,
         injectMode: binding.injectMode,
         alreadyInjected: binding.injectedAt !== null,
+        // Whether THIS turn must carry the block. The host knows when the
+        // context was folded, so it can tell a turn that still carries the
+        // prompt from one that lost it.
+        inject: policy.needsInjection(binding, sessionId),
       })),
     }
   })

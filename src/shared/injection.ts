@@ -1,30 +1,30 @@
 /**
- * The decision the composer dock makes on every draft change.
+ * The decision the composer dock makes about the draft.
  *
- * It is a pure function on purpose: the visible, per-turn prepending is the
- * heart of the plugin, and a pure decision is easy to reason about and to
- * test without a browser.
+ * It is a pure function on purpose: the whole "when does this turn carry the
+ * prompt" question can be tested without a browser, and the client and the
+ * host can agree on it.
  */
 import { buildPromptBlock, hasBlock } from './protocol'
 import type { WireInjection } from './protocol'
 
-/** What the dock has to know about the composer. */
+/** What the dock knows about the composer right now. */
 export interface DraftState {
-  /** The draft as it was before the change. */
+  /** The draft as it was at the previous look. */
   previousDraft: string
   /** The draft as it is now. */
   draft: string
-  /** The composer phase; only `plain` accepts edits. */
+  /** The composer's phase; only `plain` accepts edits. */
   phase: string
 }
 
-/** The outcome of one decision. */
+/** What the dock decided to do. */
 export interface InjectionDecision {
-  /** The text to prepend to the draft; empty when nothing is missing. */
+  /** The text to prepend, empty when there is nothing to do. */
   text: string
-  /** The injections the text was built from. */
+  /** The injections this decision covers. */
   injections: WireInjection[]
-  /** The injection the user removed from the draft, when there is one. */
+  /** The prompt whose block the user removed, when they did. */
   removed: WireInjection | null
 }
 
@@ -35,12 +35,18 @@ export interface InjectionDecision {
  *
  * 1. the user removed a block that was prepended — ask whether the binding
  *    should go, and do not put the block back in this round;
- * 2. a bound prompt that is not in the draft — prepend it;
+ * 2. a bound prompt that this turn must carry and that is not in the draft —
+ *    prepend it;
  * 3. nothing to do.
  *
  * The removal check needs a real change of the draft; the prepending does
  * not, because the bound prompts may only become known after the composer
  * was already empty.
+ *
+ * @param state - the composer's state.
+ * @param injections - the prompts bound to this session, with the host's
+ *   verdict on whether this turn must carry them.
+ * @param suppressed - the prompts the user removed and kept bound.
  */
 export function decideInjection(
   state: DraftState,
@@ -62,13 +68,13 @@ export function decideInjection(
     if (removed) return { text: '', injections: [], removed }
   }
 
-  const missing = injections.filter((injection) => {
-    if (suppressed.includes(injection.promptId)) return false
-    if (injection.injectMode === 'main_first_turn' && injection.alreadyInjected) {
-      return false
-    }
-    return !hasBlock(state.draft, injection.title)
-  })
+  // Only the prompts the host says this turn must carry.
+  const wanted = injections.filter(
+    (injection) => injection.inject && !suppressed.includes(injection.promptId),
+  )
+  const missing = wanted.filter(
+    (injection) => !hasBlock(state.draft, injection.title),
+  )
   if (!missing.length) return empty
 
   return {
@@ -78,17 +84,4 @@ export function decideInjection(
     injections: missing,
     removed: null,
   }
-}
-
-/**
- * Whether an injection should be prepended right now.
- *
- * `main_every_turn` is prepended on every turn, `main_first_turn` only until
- * it was injected once.
- */
-export function shouldPrepend(injection: WireInjection): boolean {
-  if (injection.injectMode === 'main_first_turn' && injection.alreadyInjected) {
-    return false
-  }
-  return true
 }

@@ -15,6 +15,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { openDatabase } from './db'
+import { InjectionPolicy } from './policy'
 import { registerIpcRoutes } from './ipc'
 import { databasePath } from './paths'
 import { PromptStore } from './store'
@@ -80,11 +81,12 @@ export function apply(ctx: Context, config?: Config): void {
     },
   })
   const store = new PromptStore(database.db)
+  const policy = new InjectionPolicy()
 
   ctx.effect(() => {
-    registerIpcRoutes(ctx, store)
+    registerIpcRoutes(ctx, store, policy)
     registerPromptBrainTools(ctx, store)
-    registerSubagentLifecycle(ctx, store)
+    registerSubagentLifecycle(ctx, store, policy)
     ctx.logger?.info?.(
       `prompt-brain: library ready at ${path} (schema v${database.version})`,
     )
@@ -95,6 +97,7 @@ export function apply(ctx: Context, config?: Config): void {
 }
 
 export { PromptStore } from './store'
+export { InjectionPolicy, needsInjectionFor } from './policy'
 export { openDatabase } from './db'
 export { registerIpcRoutes } from './ipc'
 export { registerPromptBrainTools } from './tools'

@@ -62,14 +62,30 @@ list seat that sits next to the composer. A session-scoped slot component
 receives the session's standard props, which include `useInput` (the live
 `InputState`) and `inputActions` (the public edit face).
 
-On every draft revision the dock asks the host which prompts are bound to this
-session, builds the text of the missing blocks and prepends them:
+The dock asks the host which prompts are bound to this session — and which of
+them **this turn** must carry. The host owns that decision, because only the
+host knows when the context was folded:
+
+| Mode | The host asks for the prompt when |
+| --- | --- |
+| `main_every_turn` | always |
+| `main_first_turn` | until it has been injected once |
+| `main_first_and_compaction` | until it has been injected once, and again after every fold |
+
+The answer travels with each injection (`inject: boolean`); the dock prepends
+the ones it was told to carry:
 
 - the composer is empty → `setDraft(block)`, which splits the block into
   paragraphs and leaves the caret at the end;
 - the composer holds text → `insertText(block, {start: 0, end: 0, draftRev})`,
   which keeps the caret where the user left it and refuses to write when the
   draft changed underneath it.
+
+A prompt counts as injected when the turn that carried it was **sent**, not
+when the block was written into the draft: a block the user deletes before
+sending never entered the context, and the host must not record it. The dock
+therefore remembers the blocks it wrote and marks them when the composer
+leaves the `plain` phase.
 
 The dock never adds a turn, never touches the message log and never runs on
 the host. When the user deletes a block, the dock notices the difference
@@ -121,6 +137,10 @@ $DSH_HOME/storages/prompt-brain/brain.db
 | --- | --- |
 | `prompts` | `id`, `title`, `content`, `tags`, `status`, `scope`, `inject_mode`, `created_at`, `updated_at` |
 | `bindings` | `id`, `prompt_id`, `session_id`, `scope`, `inject_mode`, `active`, `created_at`, `updated_at`, `injected_at`, `lifecycle`, `archive_policy` |
+
+`inject_mode` is one of `main_every_turn`, `main_first_turn`,
+`main_first_and_compaction` (the default for a main session) and
+`subagent_lifecycle`.
 | `audit` | `id`, `prompt_id`, `action`, `actor`, `reason`, `session_id`, `detail`, `created_at` |
 | `prompts_fts` | FTS5 virtual table over title / content / tags (trigram tokenizer) |
 
