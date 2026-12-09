@@ -307,6 +307,10 @@ export function registerIpcRoutes(
         bindingId: binding.id,
         injectMode: binding.injectMode,
         alreadyInjected: binding.injectedAt !== null,
+        // When the prompt last entered the context, on the host's clock. The
+        // browser compares it with the projection's fold time, so both sides
+        // read the same clock.
+        injectedAt: binding.injectedAt,
         // Whether THIS turn must carry the block. The host knows when the
         // context was folded, so it can tell a turn that still carries the
         // prompt from one that lost it.
@@ -322,7 +326,9 @@ export function registerIpcRoutes(
       throw new RouteError(400, 'prompt-brain/bad-request', 'bindingId must be a number')
     }
     store.markInjected(bindingId, optionalString(input.lifecycle) ?? 'first')
-    return { marked: true }
+    // The browser compares this with the fold time, so it has to be the
+    // HOST's clock on both sides.
+    return { marked: true, injectedAt: Date.now() }
   })
 
   registerRoute(ctx, 'audit', 'audit', (body) => {

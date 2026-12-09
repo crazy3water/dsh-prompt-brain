@@ -64,6 +64,8 @@ export interface WireInjection {
   bindingId: number
   injectMode: WirePrompt['injectMode']
   alreadyInjected: boolean
+  /** When the prompt last entered the context, on the host's clock. */
+  injectedAt: number | null
   /**
    * Whether THIS turn must carry the block.
    *

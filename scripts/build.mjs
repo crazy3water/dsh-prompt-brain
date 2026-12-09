@@ -32,7 +32,9 @@ const hostOptions = {
   ...shared,
   entryPoints: [resolve(root, 'src/host/index.ts')],
   outfile: resolve(root, 'lib/index.js'),
-  external: ['@deepseek-ai/*', 'zod', '@sinclair/typebox'],
+  // zod is bundled: the published plugin must have no runtime dependency at
+  // all, so it can be installed on an air-gapped machine.
+  external: ['@deepseek-ai/*'],
 }
 
 const clientOptions = {

@@ -20,6 +20,7 @@ function fakeContext() {
   const routes = new Map()
   const tools = []
   const listeners = []
+  const projections = []
   const ctx = {
     effect(execute) {
       const disposer = execute()
@@ -42,12 +43,18 @@ function fakeContext() {
         return () => {}
       },
     },
+    sessionProjections: {
+      async register(definition) {
+        projections.push(definition)
+        return { stateOf: () => undefined, dispose: async () => {} }
+      },
+    },
     on(event, handler, options) {
       listeners.push({ event, handler, options })
       return () => {}
     },
   }
-  return { ctx, routes, tools, listeners }
+  return { ctx, routes, tools, listeners, projections }
 }
 
 test('the plugin announces its identity and the services it needs', () => {
@@ -55,18 +62,21 @@ test('the plugin announces its identity and the services it needs', () => {
   assert.deepEqual(inject, ['connection', 'tools'])
 })
 
-test('apply() opens the library and mounts everything', () => {
-  const { ctx, routes, tools, listeners } = fakeContext()
+test('apply() opens the library and mounts everything', async () => {
+  const { ctx, routes, tools, listeners, projections } = fakeContext()
   const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
   const path = join(directory, 'brain.db')
   try {
-    apply(ctx, { databasePath: path })
+    await apply(ctx, { databasePath: path })
 
     // The database is created where the configuration says.
     assert.ok(existsSync(path), 'the database file was not created')
 
     // Every IPC route is mounted under the plugin's prefix.
     assert.equal(routes.size, 19)
+    // The session projection the browser subscribes to.
+    assert.equal(projections.length, 1)
+    assert.equal(projections[0].key, 'prompt-brain.context')
     for (const route of routes.keys()) {
       assert.ok(route.startsWith(`${API_BASE}/`), `unexpected route ${route}`)
     }
@@ -118,7 +128,7 @@ test('the plugin registers nothing when it is switched off', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
   const path = join(directory, 'brain.db')
   try {
-    apply(ctx, { enabled: false, databasePath: path })
+    await apply(ctx, { enabled: false, databasePath: path })
     assert.equal(routes.size, 0, 'no route may be mounted')
     assert.equal(tools.length, 0, 'no tool may be registered')
     assert.equal(listeners.length, 0, 'no listener may be attached')

@@ -62,9 +62,23 @@ list seat that sits next to the composer. A session-scoped slot component
 receives the session's standard props, which include `useInput` (the live
 `InputState`) and `inputActions` (the public edit face).
 
-The dock asks the host which prompts are bound to this session — and which of
-them **this turn** must carry. The host owns that decision, because only the
-host knows when the context was folded:
+The dock asks the host which prompts are bound to this session — once, when
+the session changes or the library changes. It never asks again per turn.
+
+Whether a turn must carry a prompt is decided **in the browser**, from two
+facts that both carry the host's clock:
+
+- when the prompt last entered the context (`injectedAt`, from the binding),
+- when the session's context was last folded (`lastFoldAt`).
+
+The second one arrives as a **session projection** the plugin registers
+(`prompt-brain.context`): the host folds it out of the session's durable log
+and pushes it to the browser, so the browser cannot miss a fold it never saw,
+not even across a reload or a reconnect. The comparison is
+`lastFoldAt > injectedAt` — "the prompt left the context".
+
+The fallback, when no projection is available (an older host), is the host's
+own verdict on the binding, refreshed at every turn.
 
 | Mode | The host asks for the prompt when |
 | --- | --- |
@@ -85,7 +99,8 @@ A prompt counts as injected when the turn that carried it was **sent**, not
 when the block was written into the draft: a block the user deletes before
 sending never entered the context, and the host must not record it. The dock
 therefore remembers the blocks it wrote and marks them when the composer
-leaves the `plain` phase.
+leaves the `plain` phase; the mark route answers with the host's clock, so
+both sides compare timestamps that mean the same thing.
 
 The dock never adds a turn, never touches the message log and never runs on
 the host. When the user deletes a block, the dock notices the difference
@@ -229,6 +244,17 @@ The panel and the dock talk to each other through a tiny version counter
 (`src/client/bus.ts`): every mutation bumps it, and the dock re-resolves the
 bindings when it changes.
 
+## The session projection
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `prompt-brain.context` | `{folds: number, lastFoldAt: number}` | how often the session's context was folded, and when |
+
+The fold is a surface replacement — the `user/message` that carries
+`surfaceOp: {op: 'replace'}`. The compaction events around it are log-only,
+and `compaction/end` also fires for an attempt that replaced nothing, so the
+surface operation is the only honest signal.
+
 ## Zero runtime dependencies
 
 A plugin installed in a profile **cannot resolve `@deepseek-ai/*` packages at
@@ -241,12 +267,14 @@ So:
   the bundler erases;
 - `defineTool` from `@deepseek-ai/dsh-tools` is **not** used — the schema
   handling it would provide is reproduced in `src/host/schema.ts`;
+- `zod`, which the session projection needs for its state schema, is
+  **bundled** rather than declared as a dependency — the tarball has to
+  install on a machine without a registry;
 - the client bundle's only external is `react`, which the harness resolves at
   runtime.
 
-The built host bundle therefore imports nothing but `node:sqlite`, `node:fs`
-and `node:path`, and the published tarball installs and runs with no registry
-access.
+The built host bundle therefore imports nothing but `node:*` builtins, and the
+published tarball installs and runs with no registry access.
 
 ## Tools
 

@@ -4,6 +4,15 @@
  * It is a pure function on purpose: the whole "when does this turn carry the
  * prompt" question can be tested without a browser, and the client and the
  * host can agree on it.
+ *
+ * The decision is made in the BROWSER, from two facts that both come from the
+ * host's clock:
+ *
+ * - when the prompt last entered the context (`injectedAt`), and
+ * - when the session's context was last folded (`lastFoldAt`).
+ *
+ * A prompt is missing from the context when the fold came after the
+ * injection. The browser never asks the host to work that out.
  */
 import { buildPromptBlock, hasBlock } from './protocol'
 import type { WireInjection } from './protocol'
@@ -18,6 +27,17 @@ export interface DraftState {
   phase: string
 }
 
+/** The context facts the decision needs. */
+export interface InjectionContext {
+  /**
+   * When the session's context was last folded, or `null` when the browser
+   * cannot know it (no projection) — then the host's own verdict is used.
+   */
+  lastFoldAt: number | null
+  /** When a given prompt last entered the context. */
+  injectedAt: (injection: WireInjection) => number | null
+}
+
 /** What the dock decided to do. */
 export interface InjectionDecision {
   /** The text to prepend, empty when there is nothing to do. */
@@ -26,6 +46,37 @@ export interface InjectionDecision {
   injections: WireInjection[]
   /** The prompt whose block the user removed, when they did. */
   removed: WireInjection | null
+}
+
+/**
+ * Whether a bound prompt has to be carried by the turn that is being composed.
+ *
+ * @param injection - the prompt and its binding.
+ * @param context - the fold and injection facts.
+ */
+export function needsInjectionNow(
+  injection: WireInjection,
+  context: InjectionContext,
+): boolean {
+  const injectedAt = context.injectedAt(injection)
+  switch (injection.injectMode) {
+    case 'main_every_turn':
+      // Every turn carries it.
+      return true
+    case 'main_first_turn':
+      // Only the first turn, ever.
+      return injectedAt === null
+    case 'main_first_and_compaction':
+      // The first turn, and the first turn after the context was folded.
+      if (injectedAt === null) return true
+      if (context.lastFoldAt === null) {
+        // The browser cannot see the folds; the host's verdict stands.
+        return injection.inject
+      }
+      return context.lastFoldAt > injectedAt
+    default:
+      return false
+  }
 }
 
 /**
@@ -44,14 +95,15 @@ export interface InjectionDecision {
  * was already empty.
  *
  * @param state - the composer's state.
- * @param injections - the prompts bound to this session, with the host's
- *   verdict on whether this turn must carry them.
+ * @param injections - the prompts bound to this session.
  * @param suppressed - the prompts the user removed and kept bound.
+ * @param context - the fold and injection facts.
  */
 export function decideInjection(
   state: DraftState,
   injections: readonly WireInjection[],
   suppressed: readonly string[],
+  context: InjectionContext,
 ): InjectionDecision {
   const empty: InjectionDecision = { text: '', injections: [], removed: null }
 
@@ -68,9 +120,10 @@ export function decideInjection(
     if (removed) return { text: '', injections: [], removed }
   }
 
-  // Only the prompts the host says this turn must carry.
   const wanted = injections.filter(
-    (injection) => injection.inject && !suppressed.includes(injection.promptId),
+    (injection) =>
+      needsInjectionNow(injection, context) &&
+      !suppressed.includes(injection.promptId),
   )
   const missing = wanted.filter(
     (injection) => !hasBlock(state.draft, injection.title),

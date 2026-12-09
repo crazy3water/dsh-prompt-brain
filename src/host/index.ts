@@ -16,6 +16,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { openDatabase } from './db'
 import { InjectionPolicy } from './policy'
+import { registerContextProjection } from './projection'
 import { registerIpcRoutes } from './ipc'
 import { databasePath } from './paths'
 import { PromptStore } from './store'
@@ -66,7 +67,7 @@ export function resolveDatabasePath(config: Config | undefined): string {
  * The database is opened once, inside the plugin effect, so that unloading the
  * plugin closes the handle and leaves the file consistent.
  */
-export function apply(ctx: Context, config?: Config): void {
+export async function apply(ctx: Context, config?: Config): Promise<void> {
   if (config?.enabled === false) {
     ctx.logger?.info?.('prompt-brain: disabled by configuration')
     return
@@ -82,6 +83,10 @@ export function apply(ctx: Context, config?: Config): void {
   })
   const store = new PromptStore(database.db)
   const policy = new InjectionPolicy()
+
+  // The projection has to be ready before the browser asks for the fold
+  // count, so its registration is awaited here.
+  await registerContextProjection(ctx)
 
   ctx.effect(() => {
     registerIpcRoutes(ctx, store, policy)
@@ -102,7 +107,10 @@ export { openDatabase } from './db'
 export { registerIpcRoutes } from './ipc'
 export { registerPromptBrainTools } from './tools'
 export { registerSubagentLifecycle } from './subagent'
-export { decideInjection } from '../shared/injection'
 export { buildPromptBlock, buildReanchorNote, hasBlock } from '../shared/protocol'
 export type { Prompt, Binding, AuditEntry, InjectMode, PromptScope, PromptStatus } from './store'
 export { API_BASE } from '../shared/protocol'
+export { decideInjection, needsInjectionNow } from '../shared/injection'
+export type { DraftState, InjectionContext, InjectionDecision } from '../shared/injection'
+export { CONTEXT_PROJECTION_KEY } from '../shared/projections'
+export type { PromptBrainContext } from '../shared/projections'
