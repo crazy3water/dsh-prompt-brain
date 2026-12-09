@@ -52,8 +52,15 @@ function callerAgent(exec: ToolRunContext): string {
 
 /**
  * Install the prompt brain tools on the host context.
+ *
+ * The tool registry is owned by the tools service, not by this plugin: the
+ * registration is an effect of the *service's* context and therefore outlives
+ * the plugin's own fiber. The returned disposer takes the tools out again, so
+ * that unloading the plugin really leaves the harness as it found it.
+ *
+ * @returns a disposer that unregisters every tool this call registered.
  */
-export function registerPromptBrainTools(ctx: Context, store: PromptStore): void {
+export function registerPromptBrainTools(ctx: Context, store: PromptStore): () => void {
   const sharePrompt: ToolDefinition = {
     name: 'share_prompt_to_subagents',
     description:
@@ -365,7 +372,30 @@ export function registerPromptBrainTools(ctx: Context, store: PromptStore): void
     }),
   }
 
-  ctx.tools.register(sharePrompt)
-  ctx.tools.register(archivePrompt)
-  ctx.tools.register(listLibrary)
+  const disposers: (() => void)[] = []
+  try {
+    disposers.push(ctx.tools.register(sharePrompt))
+    disposers.push(ctx.tools.register(archivePrompt))
+    disposers.push(ctx.tools.register(listLibrary))
+  } catch (error) {
+    // A registration that failed must not leave half of the tool set behind.
+    for (const dispose of disposers.reverse()) {
+      try {
+        dispose()
+      } catch {
+        // Nothing else can be done about a failing disposer.
+      }
+    }
+    throw error
+  }
+  return () => {
+    for (const dispose of disposers.reverse()) {
+      try {
+        dispose()
+      } catch {
+        // A tool that cannot be unregistered must not stop the others.
+      }
+    }
+    disposers.length = 0
+  }
 }

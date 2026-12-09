@@ -164,3 +164,22 @@ test('the library can be listed back to the agent', async () => {
       )
   })
 })
+
+test('the disposer takes the tools out of the registry', async () => {
+  // The tool registry belongs to the tools service, not to this plugin: a
+  // registration made through it survives the plugin unless the plugin
+  // releases it by hand.
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  const store = new PromptStore(database.db)
+  const { ctx, tools } = fakeContext()
+  try {
+    const dispose = registerPromptBrainTools(ctx, store)
+    assert.equal(tools.size, 3)
+    dispose()
+    assert.equal(tools.size, 0, 'the tools must not outlive the plugin')
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

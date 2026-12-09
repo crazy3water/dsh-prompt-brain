@@ -26,9 +26,15 @@ const contextSchema = z.object({
  *
  * The registration is awaited: the projection has to be ready before the
  * browser asks for its value.
+ *
+ * The registry is owned by the session-projection service, not by this plugin:
+ * the registration is an effect of the *service's* context and therefore
+ * outlives the plugin's own fiber. The returned disposer unregisters it again.
+ *
+ * @returns a disposer that unregisters the projection.
  */
-export async function registerContextProjection(ctx: Context): Promise<void> {
-  await ctx.sessionProjections.register({
+export async function registerContextProjection(ctx: Context): Promise<() => Promise<void>> {
+  const handle = await ctx.sessionProjections.register({
     key: CONTEXT_PROJECTION_KEY,
     stateSchema: contextSchema,
     init: () => ({ folds: 0, lastFoldAt: 0 }),
@@ -43,4 +49,5 @@ export async function registerContextProjection(ctx: Context): Promise<void> {
     },
     stateVersion: 1,
   })
+  return () => handle.dispose()
 }

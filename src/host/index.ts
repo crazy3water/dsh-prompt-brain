@@ -57,6 +57,21 @@ export interface Config {
 }
 
 /**
+ * Log a warning without ever letting the logger take the plugin down.
+ *
+ * Unloading is the one moment where the harness is already tearing things
+ * apart, so a logger that throws must not stop the cleanup.
+ */
+function warn(ctx: Context, message: string, detail?: string): void {
+  try {
+    if (detail === undefined) ctx.logger?.warn?.(`prompt-brain: ${message}`)
+    else ctx.logger?.warn?.(`prompt-brain: ${message}`, detail)
+  } catch {
+    // A logger that throws is not worth a second failure.
+  }
+}
+
+/**
  * Resolve the database path from the configuration.
  */
 export function resolveDatabasePath(config: Config | undefined): string {
@@ -90,14 +105,45 @@ export async function apply(ctx: Context, config?: Config): Promise<void> {
   const store = new PromptStore(database.db)
   const policy = new InjectionPolicy()
 
+  // Registrations that the plugin does not own.
+  //
+  // The IPC routes, the lifecycle listeners and the store belong to this
+  // plugin's own context, so cordis disposes them when the plugin unloads.
+  // The tool registry and the session-projection registry do not: they are
+  // services of their own, and a registration made through them is an effect
+  // of *their* context. Their disposers are collected here and called by
+  // hand, otherwise the tools and the projection would survive the plugin
+  // and stay in every request's schema.
+  const disposers: (() => void | Promise<void>)[] = []
+  let unloaded = false
+
   ctx.effect(() => {
-    registerIpcRoutes(ctx, store, policy)
-    registerPromptBrainTools(ctx, store)
-    registerSubagentLifecycle(ctx, store, policy)
+    try {
+      registerIpcRoutes(ctx, store, policy)
+      disposers.push(registerPromptBrainTools(ctx, store))
+      registerSubagentLifecycle(ctx, store, policy)
+    } catch (error) {
+      // A registration that failed must not leave the database open: the
+      // effect never finishes, so its disposer is never installed.
+      database.close()
+      throw error
+    }
     ctx.logger?.info?.(
       `prompt-brain: library ready at ${path} (schema v${database.version})`,
     )
-    return () => {
+    return async () => {
+      unloaded = true
+      for (const dispose of disposers.splice(0).reverse()) {
+        try {
+          await dispose()
+        } catch (error) {
+          warn(
+            ctx,
+            'a registration could not be released (%s)',
+            (error as Error)?.message ?? String(error),
+          )
+        }
+      }
       database.close()
     }
   }, 'prompt-brain: lifetime')
@@ -106,7 +152,14 @@ export async function apply(ctx: Context, config?: Config): Promise<void> {
   // works without it — the browser then asks the host per turn instead — so a
   // failure here must not take the plugin down.
   try {
-    await registerContextProjection(ctx)
+    const disposeProjection = await registerContextProjection(ctx)
+    if (unloaded) {
+      // The plugin was unloaded while the projection was being registered:
+      // release it right away instead of leaking it.
+      void disposeProjection()
+    } else {
+      disposers.push(disposeProjection)
+    }
   } catch (error) {
     ctx.logger?.warn?.(
       'prompt-brain: the context projection is unavailable (%s); the browser will ask per turn',
@@ -121,6 +174,7 @@ export { openDatabase } from './db'
 export { registerIpcRoutes } from './ipc'
 export { registerPromptBrainTools } from './tools'
 export { registerSubagentLifecycle } from './subagent'
+export { registerContextProjection } from './projection'
 export { buildPromptBlock, buildReanchorNote, hasBlock } from '../shared/protocol'
 export type { Prompt, Binding, AuditEntry, InjectMode, PromptScope, PromptStatus } from './store'
 export { API_BASE, INJECT_MODES, DEFAULT_MAIN_MODE } from '../shared/protocol'
