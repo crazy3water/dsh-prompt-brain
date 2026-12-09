@@ -1,0 +1,167 @@
+/**
+ * The client/host contract.
+ *
+ * The browser half names its routes as string literals; the host half
+ * registers them. A renamed route on one side would only show up at runtime
+ * as a 404 in the panel, so the two lists are compared here.
+ */
+import assert from 'node:assert/strict'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+const { openDatabase, PromptStore, registerIpcRoutes, API_BASE } = await import(
+  '../lib/index.js'
+)
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** A minimal host context that records the registered routes. */
+function fakeContext() {
+  const routes = new Map()
+  const ctx = {
+    effect(execute) {
+      const disposer = execute()
+      return () => {
+        if (typeof disposer === 'function') disposer()
+      }
+    },
+    logger: { info() {}, warn() {}, error() {} },
+    connection: {
+      fetch: {
+        register(options) {
+          routes.set(options.path, options)
+          return () => routes.delete(options.path)
+        },
+      },
+    },
+  }
+  return { ctx, routes }
+}
+
+/** The route names the client asks for. */
+function clientRoutes() {
+  const source = readFileSync(join(root, 'src/client/api.ts'), 'utf8')
+  const names = new Set()
+  for (const match of source.matchAll(/post<[^>]*>\(\s*'([^']+)'/g)) {
+    names.add(match[1])
+  }
+  for (const match of source.matchAll(/post\(\s*'([^']+)'/g)) {
+    names.add(match[1])
+  }
+  return names
+}
+
+/** The route names the host registers. */
+function hostRoutes(routes) {
+  const names = new Set()
+  for (const path of routes.keys()) {
+    assert.ok(path.startsWith(`${API_BASE}/`), `unexpected route path ${path}`)
+    names.add(path.slice(API_BASE.length + 1))
+  }
+  return names
+}
+
+test('every route the client calls is registered by the host', () => {
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  try {
+    registerIpcRoutes(ctx, new PromptStore(database.db))
+    const wanted = clientRoutes()
+    const registered = hostRoutes(routes)
+    assert.ok(wanted.size >= 15, `expected many client routes, found ${wanted.size}`)
+    for (const name of wanted) {
+      assert.ok(registered.has(name), `the client calls "${name}" but the host does not register it`)
+    }
+    for (const name of registered) {
+      assert.ok(wanted.has(name), `the host registers "${name}" but no client calls it`)
+    }
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a route answers with the uniform envelope', async () => {
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  try {
+    registerIpcRoutes(ctx, new PromptStore(database.db))
+    const route = routes.get(`${API_BASE}/create-prompt`)
+    const response = await route.fetch(
+      new Request('http://localhost' + API_BASE + '/create-prompt', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Contract', content: 'body' }),
+      }),
+    )
+    const envelope = await response.json()
+    assert.equal(envelope.ok, true)
+    assert.equal(envelope.value.prompt.title, 'Contract')
+    assert.equal(envelope.value.prompt.bindings.length, 0)
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a bad request answers with an error envelope', async () => {
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  try {
+    registerIpcRoutes(ctx, new PromptStore(database.db))
+    const route = routes.get(`${API_BASE}/create-prompt`)
+    const response = await route.fetch(
+      new Request('http://localhost' + API_BASE + '/create-prompt', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
+    )
+    const envelope = await response.json()
+    assert.equal(envelope.ok, false)
+    assert.equal(envelope.error.code, 'prompt-brain/bad-request')
+    assert.equal(response.status, 400)
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('the injected block travels through the wire unchanged', async () => {
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  try {
+    const store = new PromptStore(database.db)
+    registerIpcRoutes(ctx, store)
+    const prompt = store.createPrompt({
+      title: 'House rules',
+      content: 'Always answer in Chinese.',
+    })
+    store.createBinding({ promptId: prompt.id, sessionId: 'S1', scope: 'main' })
+
+    const route = routes.get(`${API_BASE}/resolve-injections`)
+    const response = await route.fetch(
+      new Request('http://localhost' + API_BASE + '/resolve-injections', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: 'S1', scope: 'main' }),
+      }),
+    )
+    const envelope = await response.json()
+    assert.equal(envelope.ok, true)
+    assert.equal(envelope.value.injections.length, 1)
+    const injection = envelope.value.injections[0]
+    assert.equal(injection.title, 'House rules')
+    assert.equal(injection.content, 'Always answer in Chinese.')
+    assert.equal(injection.injectMode, 'main_every_turn')
+    assert.equal(injection.alreadyInjected, false)
+    assert.equal(typeof injection.bindingId, 'number')
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

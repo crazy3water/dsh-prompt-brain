@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Prompt Brain">
+  <defs>
+    <linearGradient id="pb-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b6cb0" />
+      <stop offset="1" stop-color="#1a365d" />
+    </linearGradient>
+    <linearGradient id="pb-card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#e2e8f0" />
+    </linearGradient>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#pb-bg)" />
+
+  <!-- the prompt block that lands in the composer -->
+  <rect x="28" y="26" width="72" height="44" rx="9" fill="url(#pb-card)" opacity="0.96" />
+  <rect x="40" y="40" width="44" height="6" rx="3" fill="#2b6cb0" />
+  <rect x="40" y="52" width="30" height="6" rx="3" fill="#a0aec0" />
+
+  <!-- the caret that follows it -->
+  <rect x="76" y="52" width="3" height="6" rx="1.5" fill="#2b6cb0" />
+
+  <!-- the wiring that binds a prompt to a session -->
+  <path d="M44 82 h40 a10 10 0 0 0 10-10 v-6" fill="none" stroke="#63b3ed" stroke-width="4" stroke-linecap="round" />
+  <circle cx="94" cy="66" r="5" fill="#63b3ed" />
+  <rect x="34" y="78" width="20" height="8" rx="4" fill="#bee3f8" />
+</svg>

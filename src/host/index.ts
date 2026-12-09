@@ -1,0 +1,93 @@
+/**
+ * Host half of the prompt brain.
+ *
+ * It owns three things:
+ *
+ * 1. the SQLite library (prompts, bindings, audit, FTS5 index);
+ * 2. the IPC bridge the sidebar panel talks to;
+ * 3. the two injection paths — the visible per-turn block in the main session
+ *    composer (handled by the client half) and the lifecycle injection for
+ *    subagents (handled here).
+ *
+ * The host half imports nothing but Node builtins at runtime: a plugin that is
+ * installed in a profile cannot resolve `@deepseek-ai/*` packages, so every
+ * such import is a type-only import that the bundler erases.
+ */
+import type { Context } from '@deepseek-ai/cordis'
+import { openDatabase } from './db'
+import { registerIpcRoutes } from './ipc'
+import { databasePath } from './paths'
+import { PromptStore } from './store'
+import { registerSubagentLifecycle } from './subagent'
+import { registerPromptBrainTools } from './tools'
+
+/** Plugin identity inside the harness. */
+export const name = 'dsh-prompt-brain'
+
+/** Host services this plugin needs. */
+export const inject = ['connection', 'tools']
+
+/**
+ * Configuration of the plugin.
+ *
+ * The values are read from the plugin's own configuration block; every field is
+ * optional so the plugin works with an empty configuration.
+ */
+export interface Config {
+  /** Override for `$DSH_HOME`; the database lives under `<home>/storages/prompt-brain`. */
+  home?: string
+  /** Override for the SQLite file path. */
+  databasePath?: string
+}
+
+/**
+ * Resolve the database path from the configuration.
+ */
+export function resolveDatabasePath(config: Config | undefined): string {
+  const source = config ?? {}
+  if (typeof source.databasePath === 'string' && source.databasePath.trim()) {
+    return source.databasePath
+  }
+  return databasePath(source.home)
+}
+
+/**
+ * Install the plugin.
+ *
+ * The database is opened once, inside the plugin effect, so that unloading the
+ * plugin closes the handle and leaves the file consistent.
+ */
+export function apply(ctx: Context, config?: Config): void {
+  const path = resolveDatabasePath(config)
+  const database = openDatabase({
+    path,
+    logger: {
+      warn: (message: string) => {
+        ctx.logger?.warn?.(`prompt-brain: ${message}`)
+      },
+    },
+  })
+  const store = new PromptStore(database.db)
+
+  ctx.effect(() => {
+    registerIpcRoutes(ctx, store)
+    registerPromptBrainTools(ctx, store)
+    registerSubagentLifecycle(ctx, store)
+    ctx.logger?.info?.(
+      `prompt-brain: library ready at ${path} (schema v${database.version})`,
+    )
+    return () => {
+      database.close()
+    }
+  }, 'prompt-brain: lifetime')
+}
+
+export { PromptStore } from './store'
+export { openDatabase } from './db'
+export { registerIpcRoutes } from './ipc'
+export { registerPromptBrainTools } from './tools'
+export { registerSubagentLifecycle } from './subagent'
+export { decideInjection } from '../shared/injection'
+export { buildPromptBlock, buildReanchorNote, hasBlock } from '../shared/protocol'
+export type { Prompt, Binding, AuditEntry, InjectMode, PromptScope, PromptStatus } from './store'
+export { API_BASE } from '../shared/protocol'

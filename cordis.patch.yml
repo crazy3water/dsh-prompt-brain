@@ -1,0 +1,10 @@
+# dsh plugin bundle layer: `dsh plugin --profile <name> add <this package>`
+# reads this file and merges it into the target profile.
+#
+# The host half owns the SQLite library, the IPC routes under
+# /api/dsh-prompt-brain/*, the prompt tools and the subagent lifecycle
+# injection. The browser half is loaded from the `dsh.client` manifest in
+# package.json.
+- insert:
+    - id: prompt-brain
+      name: 'dsh-prompt-brain'
