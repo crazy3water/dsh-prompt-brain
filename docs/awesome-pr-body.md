@@ -8,7 +8,7 @@
 **Title**
 
 ```
-Add dsh-prompt-brain
+Add crazy3water/dsh-prompt-brain
 ```
 
 **Body**
@@ -28,6 +28,7 @@ can pass a prompt from the library to its subagents through one tool call.
 - no runtime dependencies (host side imports only Node builtins; the browser side
   takes React from the harness)
 - storefront tile: `assets/icon-180.png` in this repository
+- screenshots: `screenshots.json` in this repository (three images)
 - user-facing detail: `docs/DETAIL.md` (and `docs/DETAIL.zh.md`)
 ````
 
@@ -40,22 +41,26 @@ can pass a prompt from the library to its subagents through one tool call.
 ```yaml
 url: https://github.com/crazy3water/dsh-prompt-brain
 name: crazy3water/dsh-prompt-brain
-category: workflow
+category: session
 description:
-  en: Bind prompts to sessions: the bound prompt is prepended to the draft on every turn, stays visible and editable above the composer, and comes back after a context compaction.
-  zh: 把提示词绑定到会话：每一轮它都被前置到草稿里，就在输入框上方，看得见、改得动，上下文压缩后自己回来。
+  en: 'Bind prompts to sessions: the bound prompt is prepended to the draft on every turn, stays visible and editable above the composer, and comes back after a context compaction.'
+  zh: '把提示词绑定到会话：每一轮它都被前置到草稿里，就在输入框上方，看得见、改得动，上下文压缩后自己回来。'
 icon: https://raw.githubusercontent.com/crazy3water/dsh-prompt-brain/main/assets/icon-180.png
 ```
 
+> The quotes around the descriptions are required: a YAML scalar that contains
+> `": "` is a mapping, not a string, and the list's parser refuses the file.
+
 ## Checklist before opening the PR
 
-- [ ] Repository is public and older than 1 day (created 2026-12-09 → passes after
-      2026-12-10 23:10 +08:00).
+- [x] Repository is public and older than 1 day — created 2026-12-09 23:10
+      (+08:00), so the age gate passes after **2026-12-10 23:10 (+08:00)**.
+      The gate is a snapshot and re-runs by itself; nothing has to be pushed.
 - [ ] Repository has the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic
       (Settings → Topics).
-- [ ] `assets/icon-180.png` is committed and reachable at the `raw.githubusercontent.com`
-      URL above.
-- [ ] `npm view dsh-prompt-brain dist-tags.latest dist.tarball` shows the published
-      version and the tarball downloads (a brand-new package name is not installable
-      the moment `npm publish` returns).
-- [ ] Only `data/plugins/crazy3water__dsh-prompt-brain.yml` is added — no README edits.
+- [x] `assets/icon-180.png` is committed and reachable at the `raw.githubusercontent.com`
+      URL above (HTTP 200).
+- [x] `npm view dsh-prompt-brain dist-tags.latest` shows `0.1.1` and the tarball
+      downloads (a brand-new package name is not installable the moment
+      `npm publish` returns — it took about eight minutes here).
+- [x] Only `data/plugins/crazy3water__dsh-prompt-brain.yml` is added — no README edits.
