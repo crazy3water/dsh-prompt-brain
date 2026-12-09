@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-10
+
 ### Added
 
 - **A third injection policy** — `main_first_and_compaction`, the new default
@@ -17,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   policy they were created with.
 - **A kill switch** — `enabled: false` in the profile's `cordis.patch.yml`
   registers nothing at all: no routes, no tools, no listeners, no database.
+- **A real icon** — `assets/icon-180.png`, rendered from the logo, is the
+  package icon; the store cards take a bitmap and not an SVG.
+- **Real screenshots** — the library, the editor and a bound prompt in the
+  composer, rendered by `scripts/screenshot.mjs` and listed in the
+  `screenshots.json` at the repository root.
+- **A detail page** — `docs/DETAIL.md` and `docs/DETAIL.zh.md`, the two
+  languages of the README.
+- **The submission for the plugin market** — the entry file, the pull-request
+  body and a script that writes the entry and pushes it to a fork.
 
 ### Fixed
 
@@ -25,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the plugin read a service it had not injected.
 - The plugin no longer queries the library during a main session's turn, and
   every listener it installs can no longer break an agent's step.
+- The plugin kept its three tools and its context projection alive after it
+  was unloaded or disabled: both registrations belong to the *service* they
+  were made through, so they are now released by hand.
+- A failing `agent/pre-step` chain reported "next() called multiple times"
+  instead of the error the agent actually hit.
 
 ## [0.1.0] — 2026-12-09
 
@@ -57,5 +73,6 @@ The first release: a prompt library for the DeepSeek Harness.
   the browser half gets React from the harness, so a published tarball installs
   and runs with no registry access.
 
-[Unreleased]: https://github.com/crazy3water/dsh-prompt-brain/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/crazy3water/dsh-prompt-brain/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/crazy3water/dsh-prompt-brain/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/crazy3water/dsh-prompt-brain/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 {
   "name": "dsh-prompt-brain",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Prompt asset manager for the DeepSeek Harness: a right-sidebar prompt library backed by SQLite (FTS5 search), per-session bindings, visible per-turn prepending for the main session, and first-turn / lifecycle injection for subagents.",
   "keywords": [
     "deepseek",
