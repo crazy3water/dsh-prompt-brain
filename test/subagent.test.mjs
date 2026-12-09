@@ -388,6 +388,45 @@ test('a failing lookup never breaks the step', async () => {
   }
 })
 
+test('a failing step chain surfaces its own error', async () => {
+  // The waterfall marks `next()` as consumed *before* it dispatches, so a
+  // second call throws "next() called multiple times" and hides the error
+  // that really happened. The plugin must not call it again: the agent's own
+  // failure has to reach the agent unchanged.
+  await withLifecycle(async ({ listeners }) => {
+    const agent = subagentAgent('child-1', 'parent-1')
+    const messages = [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }]
+    let calls = 0
+    const next = async () => {
+      calls += 1
+      if (calls > 1) throw new Error('next() called multiple times')
+      throw new Error('the model was aborted')
+    }
+    for (const entry of listeners.get('agent/pre-step') ?? []) {
+      await assert.rejects(
+        async () =>
+          entry.handler(
+            {
+              agent,
+              messages,
+              turn: 1,
+              step: 1,
+              signal: new AbortController().signal,
+              modelSelection: {},
+            },
+            next,
+          ),
+        (error) => {
+          assert.match(error.message, /the model was aborted/)
+          assert.doesNotMatch(error.message, /next\(\) called multiple times/)
+          return true
+        },
+      )
+    }
+    assert.equal(calls, 1, 'next() must be consumed exactly once')
+  })
+})
+
 test('a main session step never touches the database', async () => {
   // The pre-step hook runs for every agent of the host. A main session must
   // not pay for a lookup.

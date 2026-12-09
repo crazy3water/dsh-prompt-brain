@@ -201,9 +201,18 @@ export function registerSubagentLifecycle(
     'agent/pre-step',
     async (payload, next) => {
       const sessionId = String(payload.agent.id)
-      // `next()` may only be consumed once: calling it a second time breaks
-      // the waterfall. The decision is kept so the catch can return it.
+      // `next()` may only be consumed once. The waterfall marks it consumed
+      // *before* it dispatches, so a second call throws
+      // "next() called multiple times" and would mask the failure that really
+      // happened. The decision is kept so the catch can return it, and every
+      // call goes through `enterChain` so the catch knows whether the chain
+      // was already entered.
       let decision: PreStepDecision | undefined
+      let chainEntered = false
+      const enterChain = () => {
+        chainEntered = true
+        return next()
+      }
       try {
         let plans = pending.get(sessionId)
         if (!plans?.length) {
@@ -212,7 +221,7 @@ export function registerSubagentLifecycle(
           // session never receives a subagent prompt — and it never pays for
           // a database read either, which keeps this off the hot path.
           const header = payload.agent.session?.header
-          if (!header || header.origin !== 'subagent') return next()
+          if (!header || header.origin !== 'subagent') return enterChain()
           const parentSessionId =
             header.parentSession !== undefined
               ? String(header.parentSession)
@@ -220,7 +229,7 @@ export function registerSubagentLifecycle(
           const fresh = store
             .resolveSubagentInjections(sessionId, parentSessionId)
             .filter(({ binding }) => binding.injectedAt === null)
-          if (!fresh.length) return next()
+          if (!fresh.length) return enterChain()
           plans = fresh.map(({ prompt, binding }) => ({
             kind: 'full' as const,
             promptId: prompt.id,
@@ -231,7 +240,7 @@ export function registerSubagentLifecycle(
           pending.set(sessionId, plans)
         }
 
-        decision = await next()
+        decision = await enterChain()
         if (decision.kind !== 'enter') return decision
 
         let messages = decision.messages
@@ -266,7 +275,17 @@ export function registerSubagentLifecycle(
         // The step belongs to the agent, not to this plugin: a failure here
         // must never change what the model sees.
         reportFailure(ctx, 'agent/pre-step', error)
-        return decision ?? next()
+        if (decision !== undefined) return decision
+        if (chainEntered) {
+          // The chain was entered and failed. That failure belongs to the
+          // agent, so it is passed on unchanged — calling `next()` a second
+          // time would raise "next() called multiple times" and hide it.
+          throw error
+        }
+        // The failure happened before the chain was entered (a failed lookup,
+        // for instance): the step still belongs to the agent, so the chain
+        // runs normally.
+        return next()
       }
     },
     { prepend: true },
