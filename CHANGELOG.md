@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A third injection policy** — `main_first_and_compaction`, the new default
+  for a main session: the prompt enters the context in the first turn and
+  again in the first turn after the context was folded. The host owns the
+  decision (it is the only side that knows when a compaction happened) and
+  answers per injection with `inject: boolean`. Existing bindings keep the
+  policy they were created with.
+- **A kill switch** — `enabled: false` in the profile's `cordis.patch.yml`
+  registers nothing at all: no routes, no tools, no listeners, no database.
+
+### Fixed
+
+- The sidebar pane stayed empty because the panel entry handed the slot
+  framework a hook factory where it expects an observable source, and because
+  the plugin read a service it had not injected.
+- The plugin no longer queries the library during a main session's turn, and
+  every listener it installs can no longer break an agent's step.
+
 ## [0.1.0] — 2026-12-09
 
 The first release: a prompt library for the DeepSeek Harness.
