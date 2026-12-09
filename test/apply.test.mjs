@@ -59,7 +59,9 @@ function fakeContext() {
 
 test('the plugin announces its identity and the services it needs', () => {
   assert.equal(name, 'dsh-prompt-brain')
-  assert.deepEqual(inject, ['connection', 'tools'])
+  // `sessionProjections` has to be named: cordis refuses a direct read of a
+  // service that is not injected into the plugin's context.
+  assert.deepEqual(inject, ['connection', 'tools', 'sessionProjections'])
 })
 
 test('apply() opens the library and mounts everything', async () => {
