@@ -1,0 +1,42 @@
+{
+  "name": "dsh-prompt-brain",
+  "title": {
+    "en": "Prompt Brain",
+    "zh": "提示词库"
+  },
+  "description": {
+    "en": "Bind prompts to sessions: they show up in the composer on every turn, visible and editable, and come back after a context compaction.",
+    "zh": "把提示词绑到会话：每一轮它都出现在输入框里，看得见、改得动、删得掉；上下文被压缩后它自己回来。"
+  },
+  "homepage": "https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain",
+  "repository": {
+    "url": "https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain"
+  },
+  "metadata": {
+    "category": [
+      "workflow",
+      "tools"
+    ],
+    "keywords": [
+      "prompt",
+      "prompt-library",
+      "system-prompt",
+      "agents-md",
+      "context-compaction"
+    ],
+    "labels": [],
+    "sortKeys": {}
+  },
+  "versions": [
+    {
+      "version": "0.1.0",
+      "publishTimestamp": 1794238659,
+      "source": {
+        "type": "npm"
+      },
+      "engines": {
+        "dsh": ">=0.2.2-rc.1"
+      }
+    }
+  ]
+}
