@@ -94,8 +94,24 @@ dshmarket 的 README 明确写着：要上榜请去**那个**仓库提，不要�
 注意：`docs/market-entry.json` 是 **DSH 内置 Discover 索引**的条目格式（format 1），
 和策展清单的 YAML 是两套东西，别把 JSON 当成投稿文件。
 
-## 五、发布后
+## 五、当前状态（2026-12-10）
 
-- 把 `docs/market-entry.json` 里的 `publishTimestamp` 换成真实发布时间戳（秒）
+| 事项 | 状态 |
+| --- | --- |
+| npm 包 | ✅ `dsh-prompt-brain@0.1.1` 已发布，`dist-tags.latest = 0.1.1`，tarball 可下载 |
+| 产物校验 | ✅ tarball 28 个文件，含 `screenshots.json`、两个图标、两份 DETAIL |
+| 离线安装 | ✅ `npm install ./dsh-prompt-brain-0.1.1.tgz` 只装一个包，零运行时依赖 |
+| GitHub 仓库 | ✅ 已推送，`main` = `v0.1.1` |
+| 图标 / 截图的 raw 链接 | ✅ `raw.githubusercontent.com/crazy3water/dsh-prompt-brain/main/...` 返回 200 |
+| 仓库 topic | ⬜ 还需要在 Settings → Topics 加 `dsh-plugin` |
+| 策展清单 PR | ⬜ 需要在网页端 fork `awesome-dsh-plugin/awesome-dsh-plugin` 后提 PR |
+
+`docs/market-entry.json` 里的 `publishTimestamp` 已经写成 0.1.1 的真实发布时间
+（1796836539 = 2026-12-09T17:15:39Z）。
+
+剩下的只有策展清单那一步：fork → 跑 `scripts/publish-to-market.sh` → 开 PR。
+CI 会校验仓库年龄（创建满 1 天：2026-12-10 23:10 之后）、npm 上有对应版本、
+以及仓库带 `dsh-plugin` topic。
+
 - README 顶部的 npm badge 会自动开始显示下载量
 - 有用户反馈就在仓库的 Discussions / Issues 里回
