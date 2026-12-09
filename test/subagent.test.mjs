@@ -235,7 +235,16 @@ test('a folded context gets one short pointer back, not the whole prompt', async
     sessionEvent(
       listeners,
       { id: 'child-1', header: { origin: 'subagent', parentSession: 'parent-1' } },
-      { type: 'compaction/end', seq: 1, time: Date.now(), data: {} },
+      // The surface replacement is what actually folds the context: the
+      // compaction events are log-only, and `compaction/end` also fires for
+      // an attempt that replaced nothing.
+      {
+        type: 'user/message',
+        seq: 1,
+        time: Date.now(),
+        data: {},
+        surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 },
+      },
     )
     const afterFold = await preStep(listeners, agent, [
       { id: 'm2', role: 'user', content: [{ type: 'text', text: 'after the fold' }] },
@@ -420,4 +429,42 @@ test('a main session step never touches the database', async () => {
     database.close()
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+test('a compaction that replaced nothing is not a fold', async () => {
+  // `compaction/end` also fires for an attempt that failed: the context was
+  // never replaced, so the prompt is still in it and must not be re-injected.
+  await withLifecycle(async ({ store, listeners }) => {
+    const prompt = store.createPrompt({
+      title: 'House rules',
+      content: 'The rest of the body.',
+      scope: 'subagent',
+      injectMode: 'subagent_lifecycle',
+    })
+    store.createBinding({
+      promptId: prompt.id,
+      sessionId: 'parent-1',
+      scope: 'subagent',
+      injectMode: 'subagent_lifecycle',
+    })
+    const agent = subagentAgent('child-1', 'parent-1')
+
+    await preStep(listeners, agent, [
+      { id: 'm1', role: 'user', content: [{ type: 'text', text: 'first' }] },
+    ])
+
+    sessionEvent(
+      listeners,
+      { id: 'child-1', header: { origin: 'subagent', parentSession: 'parent-1' } },
+      { type: 'compaction/end', seq: 1, time: Date.now(), data: { error: 'boom' } },
+    )
+
+    const after = await preStep(listeners, agent, [
+      { id: 'm2', role: 'user', content: [{ type: 'text', text: 'after the failed fold' }] },
+    ])
+    const text = firstUserText(after.messages)
+    // No re-anchor note: the context was never folded.
+    assert.doesNotMatch(text, /提示词指回/)
+    assert.doesNotMatch(text, /Folded/)
+  })
 })

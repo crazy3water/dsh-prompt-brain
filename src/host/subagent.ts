@@ -164,10 +164,21 @@ export function registerSubagentLifecycle(
     return undefined
   })
 
-  // The context of a subagent was folded: add one short re-anchor note.
+  // A context was folded.
+  //
+  // The moment that matters is the SURFACE REPLACEMENT, not the compaction
+  // events: `compaction/start`, `compaction/summary` and `compaction/end` are
+  // log-only, and `compaction/end` also fires for an attempt that failed and
+  // replaced nothing. The replacement is the `user/message` that carries the
+  // surface op `{op: 'replace'}` — and it is exactly what the client's
+  // transcript shows as a compaction marker, so both sides agree on the
+  // moment the prompt left the context.
   ctx.on('session/event', (session, event) => {
     try {
-      if (!session || event.type !== 'compaction/end') return
+      if (!session) return
+      const op = event.surfaceOp
+      const replaced = typeof op === 'object' && op.op === 'replace'
+      if (!replaced) return
       // Every session notes the fold: the main session needs it to know that
       // its prompt left the context, a subagent needs it to add one short
       // re-anchor note.
