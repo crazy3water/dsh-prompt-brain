@@ -1,6 +1,6 @@
 # Architecture
 
-How Prompt Brain lives inside the DeepSeek Harness, what it stores, and why it
+How the prompt library lives inside the DeepSeek Harness, what it stores, and why it
 is built the way it is. For installation and daily use, see the
 [README](../README.md).
 

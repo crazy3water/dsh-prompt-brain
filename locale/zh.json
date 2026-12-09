@@ -2,6 +2,7 @@
   "tab.title": "提示词库",
   "tab.guide": "提示词库",
   "tab.guide.description": "管理提示词，并把提示词绑定到会话。",
+  "header.open": "打开提示词库",
   "panel.search": "搜索标题、正文或标签",
   "panel.new": "新建提示词",
   "panel.view.active": "活跃",

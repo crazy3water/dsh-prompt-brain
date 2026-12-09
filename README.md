@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.svg" width="112" alt="Prompt Brain logo" />
+  <img src="assets/logo.svg" width="112" alt="Prompt Library logo" />
 </p>
 
-<h1 align="center">Prompt Brain</h1>
+<h1 align="center">Prompt Library</h1>
 
 <p align="center">
   <strong>Keep your prompts in a library, bind them to a session, and they show up — visibly — at the top of the composer on every turn.</strong>
@@ -59,7 +59,10 @@ composer **every single turn**, as ordinary text you can read, edit or delete.
 dsh plugin --profile web add dsh-prompt-brain
 ```
 
-Restart the profile. A **Prompt library** tab appears in the right sidebar.
+Restart the profile, then reload the page. A small **list icon** appears next
+to the session title in the conversation header — click it and the **Prompt
+library** opens in the right sidebar. (The sidebar's own guide page lists it
+under the same name.)
 
 ### Offline / air-gapped
 
@@ -91,8 +94,8 @@ dsh plugin --profile web add /absolute/path/to/dsh-prompt-brain
 
 ### 1 · Create a prompt
 
-Open **Plugins → Prompt library** (the right sidebar), press **New prompt**
-and fill in:
+Click the **list icon** next to the session title to open the **Prompt
+library** in the right sidebar, press **New prompt** and fill in:
 
 | Field | Meaning |
 | --- | --- |

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.svg" width="112" alt="Prompt Brain logo" />
+  <img src="assets/logo.svg" width="112" alt="Prompt Library logo" />
 </p>
 
-<h1 align="center">Prompt Brain · 提示词库</h1>
+<h1 align="center">提示词库 · Prompt Library</h1>
 
 <p align="center">
   <strong>把提示词存进库里、绑定到会话，之后<em>每一轮</em>都自动出现在输入框最上面——看得见、改得动、删得掉。</strong>
@@ -54,7 +54,7 @@
 dsh plugin --profile web add dsh-prompt-brain
 ```
 
-重启 profile，右侧栏就会出现 **提示词库** 页签。
+重启 profile 并刷新页面。会话标题旁边会出现一个 **列表小图标**，点它就在右侧栏打开 **提示词库**（侧边栏自己的引导页里也能找到同名条目）。
 
 ### 内网 / 离线安装
 
@@ -84,7 +84,7 @@ dsh plugin --profile web add /absolute/path/to/dsh-prompt-brain
 
 ### 1 · 建一条提示词
 
-打开 **Plugins → 提示词库**（右侧栏），点 **新建提示词**，填：
+点会话标题旁边的 **列表小图标** 打开右侧栏的 **提示词库**，点 **新建提示词**，填：
 
 | 字段 | 含义 |
 | --- | --- |

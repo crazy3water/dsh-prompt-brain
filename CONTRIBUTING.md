@@ -67,7 +67,7 @@ DSH 0.2.1+ reads **plugin market indexes** — a single JSON document in
   "plugins": [
     {
       "name": "dsh-prompt-brain",
-      "title": { "en": "Prompt Brain", "zh": "提示词库" },
+      "title": { "en": "Prompt Library", "zh": "提示词库" },
       "description": {
         "en": "A prompt library for the DeepSeek Harness: bind prompts to sessions and let them show up visibly on every turn.",
         "zh": "DeepSeek Harness 的提示词库：把提示词绑定到会话，让它在每一轮可见地出现在输入框里。"
