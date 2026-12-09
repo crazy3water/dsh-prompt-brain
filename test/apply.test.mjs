@@ -66,7 +66,7 @@ test('apply() opens the library and mounts everything', () => {
     assert.ok(existsSync(path), 'the database file was not created')
 
     // Every IPC route is mounted under the plugin's prefix.
-    assert.equal(routes.size, 17)
+    assert.equal(routes.size, 18)
     for (const route of routes.keys()) {
       assert.ok(route.startsWith(`${API_BASE}/`), `unexpected route ${route}`)
     }
