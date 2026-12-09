@@ -37,6 +37,7 @@
   "panel.bound.none": "未绑定任何会话",
   "panel.unbound.all": "批量解绑",
   "panel.confirm.delete": "删除这条提示词？绑定和审计记录会一并删除。",
+  "panel.error.noSessionService": "当前构建里拿不到会话服务，重启 profile 后再试。",
   "dock.unbind.question": "已移除绑定提示词《{title}》，是否解绑？",
   "dock.unbind.confirm": "解绑",
   "dock.unbind.keep": "保留",

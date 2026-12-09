@@ -37,6 +37,7 @@
   "panel.bound.none": "Not bound to any session",
   "panel.unbound.all": "Unbind all",
   "panel.confirm.delete": "Delete this prompt? Its bindings and audit trail go too.",
+  "panel.error.noSessionService": "The session service is not available in this build; restart the profile and try again.",
   "dock.unbind.question": "The bound prompt “{title}” was removed. Unbind it?",
   "dock.unbind.confirm": "Unbind",
   "dock.unbind.keep": "Keep",
