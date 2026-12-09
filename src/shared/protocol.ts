@@ -8,6 +8,26 @@
 /** Base path of every host route. */
 export const API_BASE = '/api/dsh-prompt-brain'
 
+/**
+ * Every injection mode.
+ *
+ * ONE list, so that the validator, the tool schema and the picker cannot
+ * drift apart — a mode the validator does not know is silently replaced by
+ * the default, which is how a choice used to come back changed.
+ */
+export const INJECT_MODES = [
+  'main_every_turn',
+  'main_first_turn',
+  'main_first_and_compaction',
+  'subagent_lifecycle',
+] as const
+
+/** One injection mode. */
+export type InjectMode = (typeof INJECT_MODES)[number]
+
+/** The mode a new main-session prompt gets. */
+export const DEFAULT_MAIN_MODE: InjectMode = 'main_first_and_compaction'
+
 /** Prefix used for the visible prompt block injected into a composer draft. */
 export const BLOCK_PREFIX = '【提示词块'
 

@@ -6,6 +6,7 @@
  * row so that a user can see who (or what) touched a prompt and why.
  */
 import { randomUUID } from 'node:crypto'
+import type { InjectMode as SharedInjectMode } from '../shared/protocol'
 import type { DatabaseSync } from 'node:sqlite'
 import { SCHEMA_VERSION } from './db'
 
@@ -23,11 +24,7 @@ export type PromptScope = 'main' | 'subagent'
  * - `subagent_lifecycle` — inject once when the subagent starts, plus one
  *   re-anchor note after a context fold and once when the agent resumes.
  */
-export type InjectMode =
-  | 'main_every_turn'
-  | 'main_first_turn'
-  | 'main_first_and_compaction'
-  | 'subagent_lifecycle'
+export type InjectMode = SharedInjectMode
 
 /** A stored prompt. */
 export interface Prompt {

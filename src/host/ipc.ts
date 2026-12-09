@@ -8,7 +8,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 // Loads the `ctx.connection` declaration of the host connection service.
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
-import { API_BASE } from '../shared/protocol'
+import { API_BASE, DEFAULT_MAIN_MODE, INJECT_MODES } from '../shared/protocol'
 import type { PromptStore, PromptScope, PromptStatus, InjectMode } from './store'
 import type { InjectionPolicy } from './policy'
 
@@ -92,14 +92,12 @@ function asStatus(value: unknown, fallback: PromptStatus = 'active'): PromptStat
 
 function asInjectMode(
   value: unknown,
-  fallback: InjectMode = 'main_every_turn',
+  fallback: InjectMode = DEFAULT_MAIN_MODE,
 ): InjectMode {
-  if (
-    value === 'main_every_turn' ||
-    value === 'main_first_turn' ||
-    value === 'subagent_lifecycle'
-  ) {
-    return value
+  // Every known mode, from the one shared list. A mode that is not on the
+  // list would silently become the default.
+  if (typeof value === 'string' && (INJECT_MODES as readonly string[]).includes(value)) {
+    return value as InjectMode
   }
   return fallback
 }
@@ -181,7 +179,10 @@ export function registerIpcRoutes(
       tags: stringArray(input.tags),
       scope,
       status: asStatus(input.status),
-      injectMode: asInjectMode(input.injectMode, scope === 'subagent' ? 'subagent_lifecycle' : 'main_every_turn'),
+      injectMode: asInjectMode(
+        input.injectMode,
+        scope === 'subagent' ? 'subagent_lifecycle' : DEFAULT_MAIN_MODE,
+      ),
     })
     return { prompt: { ...prompt, bindings: [] } }
   })
@@ -231,7 +232,7 @@ export function registerIpcRoutes(
       scope,
       injectMode: asInjectMode(
         input.injectMode,
-        scope === 'subagent' ? 'subagent_lifecycle' : 'main_every_turn',
+        scope === 'subagent' ? 'subagent_lifecycle' : DEFAULT_MAIN_MODE,
       ),
       actor: optionalString(input.actor) ?? 'user',
     })

@@ -1,4 +1,19 @@
 /**
+ * Call one registered route and return the decoded envelope.
+ */
+async function call(routes, name, body) {
+  const route = routes.get(`${API_BASE}/${name}`)
+  assert.ok(route, `route ${name} is not registered`)
+  const response = await route.fetch(
+    new Request('http://localhost' + API_BASE + '/' + name, {
+      method: 'POST',
+      body: JSON.stringify(body ?? {}),
+    }),
+  )
+  return response.json()
+}
+
+/**
  * The client/host contract.
  *
  * The browser half names its routes as string literals; the host half
@@ -12,8 +27,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-const { openDatabase, PromptStore, registerIpcRoutes, InjectionPolicy, API_BASE } =
-  await import('../lib/index.js')
+const {
+  openDatabase,
+  PromptStore,
+  registerIpcRoutes,
+  InjectionPolicy,
+  API_BASE,
+  INJECT_MODES,
+} = await import('../lib/index.js')
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -211,6 +232,35 @@ test('the turn carries the prompt again exactly when the context lost it', async
     // The context was folded: the prompt is gone, the next turn carries it.
     policy.recordCompaction('S1', Date.now() + 1000)
     assert.equal((await ask()).inject, true)
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('every injection mode survives the round trip', async () => {
+  // A mode the route's validator does not know comes back as the DEFAULT —
+  // which is exactly how a chosen strategy silently changed. Every mode on
+  // the shared list has to come back as itself.
+  const { ctx, routes } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  try {
+    registerIpcRoutes(ctx, new PromptStore(database.db), new InjectionPolicy())
+    for (const mode of INJECT_MODES) {
+      const created = await call(routes, 'create-prompt', {
+        title: `Mode ${mode}`,
+        content: 'body',
+        injectMode: mode,
+      })
+      assert.equal(created.value.prompt.injectMode, mode, `${mode} did not survive create`)
+
+      const updated = await call(routes, 'update-prompt', {
+        id: created.value.prompt.id,
+        injectMode: mode,
+      })
+      assert.equal(updated.value.prompt.injectMode, mode, `${mode} did not survive update`)
+    }
   } finally {
     database.close()
     rmSync(directory, { recursive: true, force: true })

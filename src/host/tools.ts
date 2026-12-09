@@ -15,6 +15,7 @@ import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { PromptStore } from './store'
 import { validateAgainstSchema } from './schema'
 import type { JsonSchema } from './schema'
+import { DEFAULT_MAIN_MODE, INJECT_MODES } from '../shared/protocol'
 
 /** Which subagents a shared prompt should reach. */
 const TARGET_SCOPES = ['subagents', 'all', 'self'] as const
@@ -104,7 +105,7 @@ export function registerPromptBrainTools(ctx: Context, store: PromptStore): void
           target: { type: 'string' },
           inject_mode: {
             type: 'string',
-            enum: ['main_every_turn', 'main_first_turn', 'subagent_lifecycle'],
+            enum: [...INJECT_MODES],
           },
           archive_policy: { type: 'string', enum: [...ARCHIVE_POLICIES] },
         },
@@ -155,7 +156,7 @@ export function registerPromptBrainTools(ctx: Context, store: PromptStore): void
         content,
         tags: Array.isArray(input.tags) ? (input.tags as string[]) : [],
         scope,
-        injectMode: scope === 'subagent' ? 'subagent_lifecycle' : 'main_every_turn',
+        injectMode: scope === 'subagent' ? 'subagent_lifecycle' : DEFAULT_MAIN_MODE,
         status: 'active',
       })
 
@@ -163,7 +164,7 @@ export function registerPromptBrainTools(ctx: Context, store: PromptStore): void
         promptId: prompt.id,
         sessionId: target,
         scope,
-        injectMode: scope === 'subagent' ? 'subagent_lifecycle' : 'main_every_turn',
+        injectMode: scope === 'subagent' ? 'subagent_lifecycle' : DEFAULT_MAIN_MODE,
         archivePolicy,
         actor: 'agent',
       })
