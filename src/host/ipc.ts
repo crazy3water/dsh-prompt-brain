@@ -339,12 +339,17 @@ export function registerIpcRoutes(ctx: Context, store: PromptStore): void {
 
   registerRoute(ctx, 'stats', 'stats', () => store.stats())
 
-  // A client-side failure the user cannot see in the server console.
+  // A client-side event the user cannot see in the server console.
   registerRoute(ctx, 'client-log', 'client-log', (body) => {
     const input = (body ?? {}) as Record<string, unknown>
     const where = optionalString(input.where) ?? 'client'
     const detail = optionalString(input.detail) ?? ''
-    ctx.logger?.warn?.(`prompt-brain: client failure at ${where}: %s`, detail)
+    const level = optionalString(input.level) ?? 'warn'
+    if (level === 'info') {
+      ctx.logger?.info?.(`prompt-brain: ${where}: %s`, detail)
+    } else {
+      ctx.logger?.warn?.(`prompt-brain: ${where}: %s`, detail)
+    }
     return { logged: true }
   })
 }
