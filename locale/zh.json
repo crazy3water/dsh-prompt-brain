@@ -1,4 +1,9 @@
 {
+  "meta": {
+    "title": "Prompt Brain",
+    "description": "把提示词绑定到会话后，它每一轮都常驻在输入框上方、随时可编辑，上下文压缩后自动复现，也能交给子代理。",
+    "detail": "docs/DETAIL.zh.md"
+  },
   "tab.title": "提示词库",
   "tab.guide": "提示词库",
   "tab.guide.description": "管理提示词，并把提示词绑定到会话。",

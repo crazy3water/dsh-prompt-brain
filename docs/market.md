@@ -53,34 +53,21 @@
 
 CI 会自动发布，通常一天内生效。dshmarket 的 README 明确写着：**「要上榜请去那个仓库提 PR（一条记录），不要往市场应用仓库提」**。
 
-条目长这样（`docs/market-entry.json` 是可直接复制的模板）：
+条目就是一个 YAML 文件：`data/plugins/<owner>__<repo>.yml`。
+本仓库已备好模板 `docs/awesome-entry.yml`（逐字复制）：
 
-```jsonc
-{
-  "name": "dsh-prompt-brain",
-  "title": { "en": "Prompt Brain", "zh": "提示词库" },
-  "description": {
-    "en": "Bind prompts to sessions: they show up in the composer on every turn, visible and editable, and come back after a context compaction.",
-    "zh": "把提示词绑到会话：每一轮它都出现在输入框里，看得见、改得动、删得掉；上下文被压缩后它自己回来。"
-  },
-  "homepage": "https://github.com/<owner>/dsh-prompt-brain",
-  "repository": { "url": "https://github.com/<owner>/dsh-prompt-brain" },
-  "metadata": {
-    "category": ["workflow", "tools"],
-    "keywords": ["prompt", "prompt-library", "system-prompt", "agents-md", "context-compaction"],
-    "labels": [],
-    "sortKeys": {}
-  },
-  "versions": [
-    {
-      "version": "0.1.0",
-      "publishTimestamp": 1794238659,
-      "source": { "type": "npm" },
-      "engines": { "dsh": ">=0.2.2-rc.1" }
-    }
-  ]
-}
+```yaml
+url: https://github.com/crazy3water/dsh-prompt-brain
+name: crazy3water/dsh-prompt-brain
+category: session
+description:
+  en: Bind prompts to sessions: the bound prompt is prepended to the draft on every turn, stays visible and editable above the composer, and comes back after a context compaction.
+  zh: 把提示词绑定到会话：每一轮它都被前置到草稿里，就在输入框上方，看得见、改得动，上下文压缩后自己回来。
+icon: https://raw.githubusercontent.com/crazy3water/dsh-prompt-brain/main/assets/icon-180.png
 ```
+
+> ⚠️ 别把 `docs/market-entry.json` 当投稿文件：那是 **DSH 内置 Discover 索引**
+> （npm 包 `dsh-plugin-catalog`）的条目格式（format 1），与策展清单的 YAML 是两套。
 
 ### 3. GitHub
 

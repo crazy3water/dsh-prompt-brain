@@ -1,4 +1,9 @@
 {
+  "meta": {
+    "title": "Prompt Brain",
+    "description": "Bind a prompt to a session and it stays visible and editable above the composer on every turn, comes back after a context compaction, and can be handed to subagents.",
+    "detail": "docs/DETAIL.md"
+  },
   "tab.title": "Prompt library",
   "tab.guide": "Prompt library",
   "tab.guide.description": "Manage prompts and bind them to sessions.",

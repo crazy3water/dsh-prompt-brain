@@ -1,0 +1,7 @@
+url: https://github.com/crazy3water/dsh-prompt-brain
+name: crazy3water/dsh-prompt-brain
+category: session
+description:
+  en: Bind prompts to sessions: the bound prompt is prepended to the draft on every turn, stays visible and editable above the composer, and comes back after a context compaction.
+  zh: 把提示词绑定到会话：每一轮它都被前置到草稿里，就在输入框上方，看得见、改得动，上下文压缩后自己回来。
+icon: https://raw.githubusercontent.com/crazy3water/dsh-prompt-brain/main/assets/icon-180.png

@@ -20,7 +20,13 @@
   <img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.2.2--rc.1-2b6cb0?style=flat-square" />
   <img alt="node" src="https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-3c873a?style=flat-square" />
   <img alt="dependencies" src="https://img.shields.io/badge/runtime%20deps-0-38a169?style=flat-square" />
-  <img alt="tests" src="https://img.shields.io/badge/tests-65%20passing-22c55e?style=flat-square" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-70%20passing-22c55e?style=flat-square" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshot-library.png" width="250" alt="The prompt library in the right sidebar" />
+  <img src="assets/screenshot-editor.png" width="250" alt="Creating a prompt" />
+  <img src="assets/screenshot-composer.png" width="390" alt="A bound prompt in the composer" />
 </p>
 
 ---
