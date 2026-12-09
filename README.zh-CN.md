@@ -93,14 +93,19 @@ dsh plugin --profile web add dsh-prompt-brain
 发布出去的包**没有任何运行时依赖**——宿主半边只 import Node 内置模块，浏览器半边的 React 由 harness 自己提供。所以内网环境只要搬一个 tarball 过去：
 
 ```bash
-# 有网机器
+# 有网机器 —— 二选一：拉已发布的包
 npm pack dsh-prompt-brain        # → dsh-prompt-brain-0.1.0.tgz
+
+# …或者从源码打
+git clone https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain.git
+cd dsh-prompt-brain && npm install && npm pack
 
 # 内网机器
 dsh plugin --profile web add ./dsh-prompt-brain-0.1.0.tgz
 ```
 
-tarball 里已经带编译好的 `lib/` 与 `client/`，安装过程既不下载也不编译。
+tarball 里已经带编译好的 `lib/` 与 `client/`，安装过程既不下载也不编译。harness
+用 `pnpm` 装插件，而 profile 关闭了 peer 自动安装，所以同样不会拉取任何别的东西。
 
 ### 从源码
 

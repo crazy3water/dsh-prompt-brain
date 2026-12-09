@@ -102,15 +102,21 @@ only Node builtins and the browser half gets React from the harness itself. So
 you can move a single tarball into an air-gapped network:
 
 ```bash
-# on a machine with npm access
+# on a machine with npm access — either pull the published package
 npm pack dsh-prompt-brain        # → dsh-prompt-brain-0.1.0.tgz
+
+# …or build it from a clone
+git clone https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain.git
+cd dsh-prompt-brain && npm install && npm pack
 
 # on the air-gapped machine
 dsh plugin --profile web add ./dsh-prompt-brain-0.1.0.tgz
 ```
 
 The tarball already contains the built `lib/` and `client/` bundles, so
-nothing is downloaded and nothing is compiled during the install.
+nothing is downloaded and nothing is compiled during the install. The harness
+installs plugins with `pnpm`, and the profile disables automatic peer
+installation, so nothing else is pulled in either.
 
 ### From source
 
