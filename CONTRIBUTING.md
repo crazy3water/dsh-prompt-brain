@@ -7,7 +7,7 @@ publish the plugin — for installation and daily use, see the
 ## Development
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain.git
+git clone https://github.com/crazy3water/dsh-prompt-brain.git
 cd dsh-prompt-brain
 npm install
 
@@ -40,7 +40,7 @@ npm publish --access public
 ```
 
 `prepack` builds `lib/` and `client/`, so the tarball always ships the
-compiled plugin. Before the first publish, replace `YOUR_GITHUB_USER` in
+compiled plugin. Before the first publish, replace `crazy3water` in
 `package.json` (`repository`, `bugs`, `homepage`, `funding`) with your
 account, and make sure the version in `package.json` and the
 [CHANGELOG](CHANGELOG.md) agree.
@@ -72,8 +72,8 @@ DSH 0.2.1+ reads **plugin market indexes** — a single JSON document in
         "en": "A prompt library for the DeepSeek Harness: bind prompts to sessions and let them show up visibly on every turn.",
         "zh": "DeepSeek Harness 的提示词库：把提示词绑定到会话，让它在每一轮可见地出现在输入框里。"
       },
-      "homepage": "https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain",
-      "repository": { "url": "https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain" },
+      "homepage": "https://github.com/crazy3water/dsh-prompt-brain",
+      "repository": { "url": "https://github.com/crazy3water/dsh-prompt-brain" },
       "metadata": {
         "category": ["workflow", "tools"],
         "keywords": ["prompt", "prompt-library", "context", "subagent"],
@@ -131,7 +131,7 @@ within a day.
 ## Reporting a problem
 
 Open an issue at
-[the issue tracker](https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain/issues)
+[the issue tracker](https://github.com/crazy3water/dsh-prompt-brain/issues)
 with:
 
 - the DSH version (`dsh --version`) and the Node version;

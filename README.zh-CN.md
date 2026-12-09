@@ -97,7 +97,7 @@ tarball 里已经带编译好的 `lib/` 与 `client/`，安装过程既不下载
 ### 从源码
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain.git
+git clone https://github.com/crazy3water/dsh-prompt-brain.git
 cd dsh-prompt-brain && npm install && npm run build
 dsh plugin --profile web add /absolute/path/to/dsh-prompt-brain
 ```

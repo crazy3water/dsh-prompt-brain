@@ -57,5 +57,5 @@ The first release: a prompt library for the DeepSeek Harness.
   the browser half gets React from the harness, so a published tarball installs
   and runs with no registry access.
 
-[Unreleased]: https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain/releases/tag/v0.1.0
+[Unreleased]: https://github.com/crazy3water/dsh-prompt-brain/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/crazy3water/dsh-prompt-brain/releases/tag/v0.1.0

@@ -4,14 +4,14 @@
 
 ## 一、发布前必须改的一处
 
-`package.json` 里有 4 处占位符 `YOUR_GITHUB_USER`，都要换成你的 GitHub 用户名：
+`package.json` 里有 4 处占位符 `crazy3water`，都要换成你的 GitHub 用户名：
 
 | 字段 | 当前值 |
 | --- | --- |
-| `repository.url` | `git+https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain.git` |
-| `bugs.url` | `https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain/issues` |
-| `homepage` | `https://github.com/YOUR_GITHUB_USER/dsh-prompt-brain#readme` |
-| `funding.url` | `https://github.com/sponsors/YOUR_GITHUB_USER` |
+| `repository.url` | `git+https://github.com/crazy3water/dsh-prompt-brain.git` |
+| `bugs.url` | `https://github.com/crazy3water/dsh-prompt-brain/issues` |
+| `homepage` | `https://github.com/crazy3water/dsh-prompt-brain#readme` |
+| `funding.url` | `https://github.com/sponsors/crazy3water` |
 
 两个 README 的「从源码安装」段落和 `docs/market-entry.json` 里也有同一处。
 
