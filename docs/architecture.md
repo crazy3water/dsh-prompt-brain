@@ -247,7 +247,7 @@ with its actor.
 npm test
 ```
 
-40 tests across five files:
+43 tests across six files:
 
 | File | Covers |
 | --- | --- |
@@ -256,3 +256,4 @@ npm test
 | `test/subagent.test.mjs` | first turn, no repeat, another parent, resume, the fold note, the main-session guard, auto-archiving |
 | `test/injection.test.mjs` | the pure per-turn decision |
 | `test/ipc.test.mjs` | the client↔host route contract and the response envelope |
+| `test/apply.test.mjs` | the plugin entry point: the database opens, the routes mount, the tools and the lifecycle listeners register |
