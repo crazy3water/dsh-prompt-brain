@@ -5,6 +5,7 @@
   "panel.health": "{count} prompt(s) · host {state}",
   "panel.health.ok": "reachable",
   "panel.health.error": "unreachable",
+  "panel.health.off": "host off",
   "header.open": "Open the prompt library",
   "panel.search": "Search title, body or tags",
   "panel.new": "New prompt",

@@ -66,7 +66,7 @@ test('apply() opens the library and mounts everything', () => {
     assert.ok(existsSync(path), 'the database file was not created')
 
     // Every IPC route is mounted under the plugin's prefix.
-    assert.equal(routes.size, 18)
+    assert.equal(routes.size, 19)
     for (const route of routes.keys()) {
       assert.ok(route.startsWith(`${API_BASE}/`), `unexpected route ${route}`)
     }
@@ -108,4 +108,22 @@ test('the default database path follows the harness home', () => {
     resolveDatabasePath({ databasePath: '/var/lib/prompt-brain.db' }),
     '/var/lib/prompt-brain.db',
   )
+})
+
+test('the plugin registers nothing when it is switched off', async () => {
+  // `enabled: false` is the switch to reach for when the plugin has to be
+  // ruled out as the cause of a host problem: no routes, no tools, no
+  // listeners, no database.
+  const { ctx, routes, tools, listeners } = fakeContext()
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const path = join(directory, 'brain.db')
+  try {
+    apply(ctx, { enabled: false, databasePath: path })
+    assert.equal(routes.size, 0, 'no route may be mounted')
+    assert.equal(tools.length, 0, 'no tool may be registered')
+    assert.equal(listeners.length, 0, 'no listener may be attached')
+    assert.equal(existsSync(path), false, 'no database may be created')
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })

@@ -339,6 +339,14 @@ export function registerIpcRoutes(ctx: Context, store: PromptStore): void {
 
   registerRoute(ctx, 'stats', 'stats', () => store.stats())
 
+  // The client reads this to learn that the host half is up. A missing route
+  // is the answer when the plugin is switched off.
+  registerRoute(ctx, 'state', 'state', () => ({
+    enabled: true,
+    prompts: store.stats().prompts,
+    bindings: store.stats().bindings,
+  }))
+
   // A client-side event the user cannot see in the server console.
   registerRoute(ctx, 'client-log', 'client-log', (body) => {
     const input = (body ?? {}) as Record<string, unknown>

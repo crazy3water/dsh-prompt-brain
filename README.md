@@ -226,8 +226,22 @@ Optional — the plugin works with no configuration at all.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `enabled` | `true` | `false` switches the plugin off completely — no routes, no tools, no listeners, no database |
 | `home` | `$DSH_HOME` | the harness home the storage folder is derived from |
 | `databasePath` | `<home>/storages/prompt-brain/brain.db` | the database file |
+
+**Turning it off.** If the plugin has to be ruled out as the cause of a host
+problem, set `enabled: false` in the profile's `cordis.patch.yml` and restart:
+
+```yaml
+- id: prompt-brain
+  name: 'dsh-prompt-brain'
+  config:
+    enabled: false
+```
+
+The sidebar then shows *host off* in its status strip, and nothing the plugin
+does reaches the agent loop any more.
 
 ```yaml
 - id: prompt-brain

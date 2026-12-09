@@ -38,6 +38,14 @@ export interface Config {
   home?: string
   /** Override for the SQLite file path. */
   databasePath?: string
+  /**
+   * Turn the plugin off without removing it.
+   *
+   * With `enabled: false` the plugin registers nothing at all: no routes, no
+   * tools, no lifecycle listeners, no database. It is the switch to reach for
+   * when the plugin has to be ruled out as the cause of a host problem.
+   */
+  enabled?: boolean
 }
 
 /**
@@ -58,6 +66,10 @@ export function resolveDatabasePath(config: Config | undefined): string {
  * plugin closes the handle and leaves the file consistent.
  */
 export function apply(ctx: Context, config?: Config): void {
+  if (config?.enabled === false) {
+    ctx.logger?.info?.('prompt-brain: disabled by configuration')
+    return
+  }
   const path = resolveDatabasePath(config)
   const database = openDatabase({
     path,

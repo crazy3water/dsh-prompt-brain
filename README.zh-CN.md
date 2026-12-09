@@ -194,8 +194,21 @@ $DSH_HOME/storages/prompt-brain/brain.db      # 默认 ~/.dsh/storages/…
 
 | 键 | 默认值 | 含义 |
 | --- | --- | --- |
+| `enabled` | `true` | 设为 `false` 会**完全停用**插件：不注册路由、不注册工具、不挂监听器、不开数据库 |
 | `home` | `$DSH_HOME` | 存放目录的上级 harness home |
 | `databasePath` | `<home>/storages/prompt-brain/brain.db` | 数据库文件路径 |
+
+**怎么关掉它。** 如果需要把插件从「宿主异常的原因」里排除，在 profile 的
+`cordis.patch.yml` 里设 `enabled: false` 再重启：
+
+```yaml
+- id: prompt-brain
+  name: 'dsh-prompt-brain'
+  config:
+    enabled: false
+```
+
+侧边栏的状态条会显示「宿主已停用」，插件的任何行为都不会再进入智能体的轮次。
 
 ```yaml
 - id: prompt-brain
