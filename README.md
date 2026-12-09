@@ -5,7 +5,7 @@
 <h1 align="center">Prompt Library</h1>
 
 <p align="center">
-  <strong>Keep your prompts in a library, bind them to a session, and they show up — visibly — at the top of the composer on every turn.</strong>
+  <strong>Bind a prompt to a session and it shows up — visibly, editably — at the top of the composer on every turn that needs it.</strong>
 </p>
 
 <p align="center">
@@ -19,18 +19,56 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-38a169?style=flat-square" /></a>
   <img alt="dsh" src="https://img.shields.io/badge/dsh-%3E%3D0.2.2--rc.1-2b6cb0?style=flat-square" />
   <img alt="node" src="https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-3c873a?style=flat-square" />
-  <img alt="tests" src="https://img.shields.io/badge/tests-43%20passing-22c55e?style=flat-square" />
+  <img alt="dependencies" src="https://img.shields.io/badge/runtime%20deps-0-38a169?style=flat-square" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-65%20passing-22c55e?style=flat-square" />
 </p>
 
 ---
 
+## Why this and not another prompt library
+
+There are a lot of plugins that store prompts. They fall into three shapes,
+and this one is deliberately none of them:
+
+| | **Inserters** | **System-prompt injectors** | **Prompt Library** |
+|---|---|---|---|
+| How a prompt gets there | you click it into the draft | automatically, into the system prompt | you bind it once; every turn carries it |
+| Can you see it | yes — but only after you clicked | **no** | **yes, right in the composer** |
+| Can you change it | yes | **no** (you must edit the source) | **yes, edit the draft text** |
+| After a context compaction | you click again | depends on the plugin | **it comes back on its own** |
+| Many sessions at once | one click each | one setting each | **one prompt, many sessions** |
+
+So the promise is short:
+
+> **Bind it once. It is there every turn, in front of you, and it survives compression.**
+
+### The four things this plugin does that the others do not
+
+1. **Visible, editable, deletable.** The prompt is ordinary text in your
+   composer, not a projection into the harness' system prompt. You can correct
+   it mid-session. Delete it and the plugin asks whether to unbind it — the
+   answer is written to the audit trail.
+2. **It comes back after a compaction.** The default policy puts the block in
+   the first turn and again in the first turn after the context was folded —
+   the rule is in the model's context exactly as long as the context can hold
+   it, without repeating itself every turn.
+3. **One prompt, many sessions.** Prompts are bound, not toggled: reuse a
+   house rule across every project you open, unbind one session, or unbind
+   them all at once.
+4. **Your subagents get it too.** The main agent parks a prompt in the library
+   and hands it to its subagents with one tool call. A subagent receives it
+   once in its first turn, gets one short pointer back after its context is
+   folded, and the prompt is archived when the task ends.
+
+Plus the boring things that matter in production: everything stays on your
+machine (SQLite + FTS5), **zero runtime dependencies** (one tarball works on
+an air-gapped machine), and every bind, inject and unbind is written to an
+audit log.
+
 ## What you get
 
-A **Prompt library** tab in the right sidebar, where every prompt you own can be
-searched, tagged and bound to as many sessions as you like.
-
-The difference to a pasted prompt: a bound prompt is re-inserted into the
-composer **every single turn**, as ordinary text you can read, edit or delete.
+A **Prompt Library** tab in the right sidebar, where every prompt you own can
+be searched, tagged and bound to as many sessions as you like.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
@@ -43,11 +81,10 @@ composer **every single turn**, as ordinary text you can read, edit or delete.
 
 - **A prompt library** — create, edit, delete, tag, search, archive.
 - **Bind one prompt to many sessions** — reuse it everywhere, unbind anywhere.
-- **Automatic on every turn** — bind once; never press a button again.
+- **Automatic** — bind once; never press a button again.
 - **Still yours** — the block is normal draft text. Edit it, or delete it and
   the plugin will offer to unbind.
-- **Survives compression** — the block is re-created each turn, so a folded
-  context does not lose it.
+- **Survives compression** — the block is re-created after a fold.
 - **Subagent hand-off** — your main agent can park a prompt in the library and
   pass it to its subagents.
 
@@ -59,14 +96,14 @@ composer **every single turn**, as ordinary text you can read, edit or delete.
 dsh plugin --profile web add dsh-prompt-brain
 ```
 
-Restart the profile, then reload the page. A small **list icon** appears next
-to the session title in the conversation header — click it and the **Prompt
-library** opens in the right sidebar. (The sidebar's own guide page lists it
-under the same name.)
+Then restart the profile, reload the page, and press the **list icon** next to
+the session title to open the library in the right sidebar.
 
 ### Offline / air-gapped
 
-The plugin has **no runtime dependencies** — a single tarball is all you need:
+The published package has **no runtime dependencies** — the host half imports
+only Node builtins and the browser half gets React from the harness itself. So
+you can move a single tarball into an air-gapped network:
 
 ```bash
 # on a machine with npm access
@@ -76,8 +113,11 @@ npm pack dsh-prompt-brain        # → dsh-prompt-brain-0.1.0.tgz
 dsh plugin --profile web add ./dsh-prompt-brain-0.1.0.tgz
 ```
 
-The tarball already contains the built plugin, so nothing is downloaded and
-nothing is compiled while installing.
+The tarball already contains the built `lib/` and `client/` bundles, so
+nothing is downloaded and nothing is compiled while installing. npm still
+*probes* the registry for the plugin's optional peer dependencies, so on a
+machine with no registry at all the install takes about a minute before it
+settles — it still succeeds, and it still installs nothing else.
 
 ### From source
 
@@ -94,63 +134,44 @@ dsh plugin --profile web add /absolute/path/to/dsh-prompt-brain
 
 ### 1 · Create a prompt
 
-Click the **list icon** next to the session title to open the **Prompt
-library** in the right sidebar, press **New prompt** and fill in:
+Press the **list icon** next to the session title to open the **Prompt
+Library** in the right sidebar, press **New prompt** and fill in:
 
-| Field | Meaning |
+| Field | What it is |
 | --- | --- |
-| **Title** | The label of the block you will see in the composer |
-| **Content** | The text that gets inserted |
-| **Tags** | Free labels for searching, comma separated |
-| **Scope** | *Main session* or *Subagent* |
-| **Injection mode** | How often it is inserted — see [Injection modes](#injection-modes) |
+| **Title** | the name of the rule, shown in the block and in the sidebar |
+| **Body** | the text itself — this is what the agent reads |
+| **Tags** | comma separated, for searching |
+| **Scope** | *main session* or *subagent* |
+| **Injection mode** | how often it enters the context — see below |
 
-Press **Save**. The prompt shows up in the list with its scope, mode and
-status.
+### 2 · Bind it
 
-### 2 · Bind it to a session
-
-Three ways, all on the prompt's row:
+Each prompt has three ways to reach a session:
 
 | Button | What it does |
 | --- | --- |
-| **New chat** | Creates a new session, binds the prompt to it and opens it — the block is already in the composer |
-| **Bind to this session** | Binds the prompt to the session you are looking at right now |
-| **＋** (session list) | Binds the prompt to any session you pick |
+| **New chat** | creates a session, binds the prompt to it and opens it — the block is already in the composer |
+| **Bind to this session** | binds the prompt to the session you are looking at |
+| **＋** | binds the prompt to any other session of yours |
 
-The row then shows a chip per bound session. Click **×** on a chip to unbind
-just that one, or **Unbind all** to clear them all.
+Bound sessions show up as chips under the prompt; each chip can be unbound on
+its own, and there is a button to unbind them all.
 
-### 3 · From now on it happens by itself
+### 3 · Let it work
 
-Every turn of a bound session starts with the block. Nothing to click, no
-setting to remember.
+From now on the prompt is in the composer on every turn that needs it. You do
+not press anything.
 
-- **You can edit the block.** It is ordinary draft text — change a word, the
-  next turn uses your wording.
-- **You can delete the block.** The plugin asks *"The bound prompt was
-  removed. Unbind it?"* — **Unbind** (the default) removes the binding, or
-  **Keep** leaves it and the block returns with the next turn.
+- **Edit it** — it is ordinary draft text, change it like any other text.
+- **Delete it** — the plugin asks *"The bound prompt was removed. Unbind
+  it?"*. **Unbind** (the default, written to the audit trail) or **Keep** (the
+  block returns with the next turn).
+- **Pause it** — the binding stays, the injection stops. Resume brings it back.
 
-### 4 · Pause, archive, delete
+### 4 · Subagents
 
-The row's buttons do the obvious thing:
-
-- **Pause injection** — the prompt stays in the library and keeps its
-  bindings, but stops being inserted. **Resume injection** brings it back.
-- **Archive** — moves the prompt to the **Archived** view and stops the
-  injection for good, while the audit trail is kept. **Restore** undoes it.
-- **Delete** — removes the prompt, its bindings and its audit entries.
-
-The **Archived** view is a separate tab in the panel; archived prompts never
-show up in the active list.
-
-### 5 · Subagents
-
-Nothing for you to click here — this part is driven by the agent.
-
-When your main agent calls the `share_prompt_to_subagents` tool, the prompt is
-stored in the library and handed to its subagents:
+Your main agent can hand a prompt to its subagents with one tool call:
 
 ```jsonc
 {
@@ -164,12 +185,13 @@ stored in the library and handed to its subagents:
 }
 ```
 
-The subagent receives the prompt **once, in its first turn** — not on every
-turn. With `archive_policy: "on_task_end"` the prompt is archived when the
+The tool answers with a `prompt_id`. The subagent's **first** turn carries the
+prompt; later turns do not repeat it; a subagent outside the scope gets
+nothing. With `archive_policy: "on_task_end"` the prompt is archived when the
 task ends.
 
-> The three tools are `share_prompt_to_subagents`, `archive_prompt` and
-> `list_prompt_library`. Your agent sees them; you do not have to type them.
+Two more tools are available: `archive_prompt(prompt_id, reason)` and
+`list_prompt_library(query?, scope?, include_archived?)`.
 
 ## Injection modes
 
@@ -194,40 +216,44 @@ libraries (SQLite FTS5).
 
 ## Where your data lives
 
-Everything is in one file:
+One file, on your machine:
 
 ```
-$DSH_HOME/storages/prompt-brain/brain.db      # defaults to ~/.dsh/storages/…
+$DSH_HOME/storages/prompt-brain/brain.db
 ```
 
-Back it up by copying that file. Delete it to reset the plugin — the panel
-comes back empty.
+Back it up by copying it. Export the whole library (prompts, bindings, audit)
+from the panel if you want a readable snapshot.
 
 ## Troubleshooting
 
-**The block does not appear in my composer.**
-Check that the prompt's status is *Active* (not paused or archived) and that
-the session shows a binding chip. If the mode is *First turn only* and the
-session already got one turn, that is expected — switch it to *Every turn*.
+**The library tab does not appear.** Restart the profile and reload the page.
+If the status strip says *host off*, the host half of the plugin is not
+running — set `enabled: false` and back, or check `logs/dsh-web.log` for lines
+starting with `prompt-brain:`.
 
-**The block appears only once.**
-That is what *First turn only* does. Change the mode on the prompt's row.
+**Nothing appears in the composer.** Check that the prompt is *active* (not
+paused or archived) and that the session is bound — the chips under the prompt
+show the bindings.
 
-**I deleted the block and it came back.**
-You answered **Keep**. Delete it again and choose **Unbind** to drop the
-binding.
+**The block appears in every turn although you picked "first turn + after
+compaction".** Open the prompt's editor and check the injection mode; an old
+binding keeps the policy it was created with.
 
-**A subagent did not get the prompt.**
-The prompt must be shared through the `share_prompt_to_subagents` tool, and
-the subagent must be inside the target scope. Prompts bound to a *main
-session* never reach subagents.
-
-**Search finds nothing for a two-character Chinese word.**
-The full-text index needs three characters. Type one more.
+**The plugin does not load.** Cordis refuses a plugin whose log shows
+`cannot get property "…" without inject` — that is a missing service in the
+plugin's own list, not something you can fix from here. Report it with the
+line from `logs/dsh-web.log`.
 
 ## Configuration
 
-Optional — the plugin works with no configuration at all.
+```yaml
+- id: prompt-brain
+  name: 'dsh-prompt-brain'
+  config:
+    enabled: false        # switch the whole plugin off
+    home: /srv/dsh-home   # override $DSH_HOME
+```
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -248,20 +274,12 @@ problem, set `enabled: false` in the profile's `cordis.patch.yml` and restart:
 The sidebar then shows *host off* in its status strip, and nothing the plugin
 does reaches the agent loop any more.
 
-```yaml
-- id: prompt-brain
-  name: 'dsh-prompt-brain'
-  config:
-    databasePath: /var/lib/prompt-brain.db
-```
-
 ## More
 
-- **[Architecture](docs/architecture.md)** — how the plugin works inside the
-  harness, the data model, and the design decisions.
-- **[Contributing](CONTRIBUTING.md)** — development, publishing to npm, and
-  how to get the plugin listed in the DSH market and in dshmarket.
-- **[Changelog](CHANGELOG.md)**
+- [Architecture and internals](./docs/architecture.md)
+- [Market analysis and positioning](./docs/market.md)
+- [Contributing](./CONTRIBUTING.md)
+- [Changelog](./CHANGELOG.md)
 
 ## License
 
