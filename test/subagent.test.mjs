@@ -332,3 +332,90 @@ test('a task-end rule archives the prompt when the subagent is gone', async () =
     assert.equal(store.resolveSubagentInjections('child-1', 'parent-1').length, 0)
   })
 })
+
+test('a failing lookup never breaks the step', async () => {
+  // The step belongs to the agent: when the plugin's own lookup fails, the
+  // decision must come back unchanged and `next()` must be consumed once.
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  const store = new PromptStore(database.db)
+  const { ctx, listeners } = fakeContext()
+  registerSubagentLifecycle(ctx, store)
+  try {
+    const original = store.resolveSubagentInjections.bind(store)
+    store.resolveSubagentInjections = () => {
+      throw new Error('the database is gone')
+    }
+    const agent = subagentAgent('child-1', 'parent-1')
+    let calls = 0
+    let result
+    for (const entry of listeners.get('agent/pre-step') ?? []) {
+      result = await entry.handler(
+        {
+          agent,
+          messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+          turn: 1,
+          step: 1,
+          signal: new AbortController().signal,
+          modelSelection: {},
+        },
+        async () => {
+          calls += 1
+          return {
+            kind: 'enter',
+            messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+          }
+        },
+      )
+    }
+    store.resolveSubagentInjections = original
+    assert.equal(calls, 1, 'next() must be consumed exactly once')
+    assert.equal(result.kind, 'enter')
+    assert.equal(firstUserText(result.messages), 'hi', 'the message must be untouched')
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a main session step never touches the database', async () => {
+  // The pre-step hook runs for every agent of the host. A main session must
+  // not pay for a lookup.
+  const directory = mkdtempSync(join(tmpdir(), 'prompt-brain-'))
+  const database = openDatabase({ path: join(directory, 'brain.db') })
+  const store = new PromptStore(database.db)
+  const { ctx, listeners } = fakeContext()
+  registerSubagentLifecycle(ctx, store)
+  try {
+    let lookups = 0
+    const original = store.resolveSubagentInjections.bind(store)
+    store.resolveSubagentInjections = (...args) => {
+      lookups += 1
+      return original(...args)
+    }
+    const messages = [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }]
+    let calls = 0
+    for (const entry of listeners.get('agent/pre-step') ?? []) {
+      await entry.handler(
+        {
+          agent: mainAgent('main-1'),
+          messages,
+          turn: 1,
+          step: 1,
+          signal: new AbortController().signal,
+          modelSelection: {},
+        },
+        async () => {
+          calls += 1
+          return { kind: 'enter', messages }
+        },
+      )
+    }
+    store.resolveSubagentInjections = original
+    assert.equal(calls, 1)
+    assert.equal(lookups, 0, 'a main session must not query the library')
+  } finally {
+    database.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

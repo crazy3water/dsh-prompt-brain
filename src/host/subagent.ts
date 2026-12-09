@@ -14,6 +14,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { UserMessage } from '@deepseek-ai/dsh-session'
+import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 // The compaction package declares the `compaction/*` session events.
 import type { CompactionResult } from '@deepseek-ai/dsh-compaction/types'
 import type { PromptStore } from './store'
@@ -27,6 +28,24 @@ interface PendingInjection {
   title: string
   content: string
   bindingId: number
+}
+
+/**
+ * Report a failure of this plugin without letting it reach the harness.
+ *
+ * Every listener the plugin installs wraps its body: a plugin that breaks a
+ * step, a session event or a disposal takes the agent's turn down with it.
+ */
+function reportFailure(ctx: Context, where: string, error: unknown): void {
+  try {
+    ctx.logger?.warn?.(
+      'prompt-brain: %s failed: %s',
+      where,
+      error instanceof Error ? error.message : String(error),
+    )
+  } catch {
+    // A logger that throws is not worth a second failure.
+  }
 }
 
 /** What we know about a subagent session. */
@@ -117,36 +136,44 @@ export function registerSubagentLifecycle(ctx: Context, store: PromptStore): voi
 
   // A subagent session starts: plan one injection for its first step.
   ctx.on('agent/created', (payload) => {
-    const agent = payload.agent
-    const sessionId = String(agent.id)
-    const header = agent.session?.header
-    if (!header || header.origin !== 'subagent') return undefined
-    const parentSessionId = header.parentSession
-      ? String(header.parentSession)
-      : undefined
-    subagents.set(sessionId, { parentSessionId })
-    // A compaction run is not a lifecycle of its own: the prompt must not be
-    // injected twice. The fold gets one short re-anchor note instead.
-    if (payload.source === 'compact') {
-      plan(sessionId, parentSessionId, 'reanchor')
-      return undefined
+    try {
+      const agent = payload.agent
+      const sessionId = String(agent.id)
+      const header = agent.session?.header
+      if (!header || header.origin !== 'subagent') return undefined
+      const parentSessionId = header.parentSession
+        ? String(header.parentSession)
+        : undefined
+      subagents.set(sessionId, { parentSessionId })
+      // A compaction run is not a lifecycle of its own: the prompt must not be
+      // injected twice. The fold gets one short re-anchor note instead.
+      if (payload.source === 'compact') {
+        plan(sessionId, parentSessionId, 'reanchor')
+        return undefined
+      }
+      // A fresh or resumed agent is a new lifecycle: it gets the prompt once.
+      plan(sessionId, parentSessionId, 'full')
+    } catch (error) {
+      reportFailure(ctx, 'agent/created', error)
     }
-    // A fresh or resumed agent is a new lifecycle: it gets the prompt once.
-    plan(sessionId, parentSessionId, 'full')
     return undefined
   })
 
   // The context of a subagent was folded: add one short re-anchor note.
   ctx.on('session/event', (session, event) => {
-    if (!session || event.type !== 'compaction/end') return
-    const header = session.header
-    if (header.origin !== 'subagent') return
-    const sessionId = String(session.id)
-    if (pending.has(sessionId)) return
-    const parentSessionId = header.parentSession
-      ? String(header.parentSession)
-      : subagents.get(sessionId)?.parentSessionId
-    plan(sessionId, parentSessionId, 'reanchor')
+    try {
+      if (!session || event.type !== 'compaction/end') return
+      const header = session.header
+      if (header.origin !== 'subagent') return
+      const sessionId = String(session.id)
+      if (pending.has(sessionId)) return
+      const parentSessionId = header.parentSession
+        ? String(header.parentSession)
+        : subagents.get(sessionId)?.parentSessionId
+      plan(sessionId, parentSessionId, 'reanchor')
+    } catch (error) {
+      reportFailure(ctx, 'session/event', error)
+    }
   })
 
   // The step is about to run: inject the planned text into its messages.
@@ -154,72 +181,102 @@ export function registerSubagentLifecycle(ctx: Context, store: PromptStore): voi
     'agent/pre-step',
     async (payload, next) => {
       const sessionId = String(payload.agent.id)
-      let plans = pending.get(sessionId)
-      if (!plans?.length) {
-        // Safety net: a subagent whose creation event was missed still gets
-        // its prompt, but only for bindings that were never injected. A main
-        // session never receives a subagent prompt.
-        const header = payload.agent.session?.header
-        if (!header || header.origin !== 'subagent') return next()
-        const parentSessionId =
-          header.parentSession !== undefined
-            ? String(header.parentSession)
-            : subagents.get(sessionId)?.parentSessionId
-        const fresh = store
-          .resolveSubagentInjections(sessionId, parentSessionId)
-          .filter(({ binding }) => binding.injectedAt === null)
-        if (!fresh.length) return next()
-        plans = fresh.map(({ prompt, binding }) => ({
-          kind: 'full' as const,
-          promptId: prompt.id,
-          title: prompt.title,
-          content: prompt.content,
-          bindingId: binding.id,
-        }))
-        pending.set(sessionId, plans)
-      }
+      // `next()` may only be consumed once: calling it a second time breaks
+      // the waterfall. The decision is kept so the catch can return it.
+      let decision: PreStepDecision | undefined
+      try {
+        let plans = pending.get(sessionId)
+        if (!plans?.length) {
+          // Safety net: a subagent whose creation event was missed still gets
+          // its prompt, but only for bindings that were never injected. A main
+          // session never receives a subagent prompt — and it never pays for
+          // a database read either, which keeps this off the hot path.
+          const header = payload.agent.session?.header
+          if (!header || header.origin !== 'subagent') return next()
+          const parentSessionId =
+            header.parentSession !== undefined
+              ? String(header.parentSession)
+              : subagents.get(sessionId)?.parentSessionId
+          const fresh = store
+            .resolveSubagentInjections(sessionId, parentSessionId)
+            .filter(({ binding }) => binding.injectedAt === null)
+          if (!fresh.length) return next()
+          plans = fresh.map(({ prompt, binding }) => ({
+            kind: 'full' as const,
+            promptId: prompt.id,
+            title: prompt.title,
+            content: prompt.content,
+            bindingId: binding.id,
+          }))
+          pending.set(sessionId, plans)
+        }
 
-      const decision = await next()
-      if (decision.kind !== 'enter') return decision
+        decision = await next()
+        if (decision.kind !== 'enter') return decision
 
-      let messages = decision.messages
-      for (const item of plans) {
-        const text =
-          item.kind === 'reanchor'
-            ? buildReanchorNote(item.title, item.content)
-            : buildPromptBlock(item.title, item.content)
-        messages = prependText(messages, text)
-        store.markInjected(item.bindingId, item.kind === 'reanchor' ? 'folded' : 'first')
-        store.recordAudit({
-          promptId: item.promptId,
-          action: 'inject.subagent',
-          actor: 'subagent',
-          sessionId,
-          detail: item.kind,
-        })
+        let messages = decision.messages
+        for (const item of plans) {
+          const text =
+            item.kind === 'reanchor'
+              ? buildReanchorNote(item.title, item.content)
+              : buildPromptBlock(item.title, item.content)
+          messages = prependText(messages, text)
+          try {
+            store.markInjected(
+              item.bindingId,
+              item.kind === 'reanchor' ? 'folded' : 'first',
+            )
+            store.recordAudit({
+              promptId: item.promptId,
+              action: 'inject.subagent',
+              actor: 'subagent',
+              sessionId,
+              detail: item.kind,
+            })
+          } catch (error) {
+            // The injection already happened; a failed bookkeeping write must
+            // not take the step down with it.
+            reportFailure(ctx, 'agent/pre-step bookkeeping', error)
+          }
+        }
+        pending.delete(sessionId)
+        // Spread the decision so that fields such as `startsRequestSeries` survive.
+        return { ...decision, messages }
+      } catch (error) {
+        // The step belongs to the agent, not to this plugin: a failure here
+        // must never change what the model sees.
+        reportFailure(ctx, 'agent/pre-step', error)
+        return decision ?? next()
       }
-      pending.delete(sessionId)
-      // Spread the decision so that fields such as `startsRequestSeries` survive.
-      return { ...decision, messages }
     },
     { prepend: true },
   )
 
   // The subagent is gone: drop the plan and honour the auto-archive rule.
   ctx.on('agent/disposed', (payload) => {
-    const sessionId = String(payload.agent.id)
-    pending.delete(sessionId)
-    const info = subagents.get(sessionId)
-    subagents.delete(sessionId)
-    if (!info) return
-    const targets = [sessionId, ...(info.parentSessionId ? [info.parentSessionId] : [])]
-    for (const binding of store.listBindings({ scope: 'subagent', active: true })) {
-      if (!targets.includes(binding.sessionId)) continue
-      if (binding.archivePolicy !== 'on_task_end') continue
-      store.setPromptStatus(binding.promptId, 'archived', {
-        actor: 'subagent',
-        reason: 'task ended',
-      })
+    try {
+      const sessionId = String(payload.agent.id)
+      pending.delete(sessionId)
+      const info = subagents.get(sessionId)
+      subagents.delete(sessionId)
+      if (!info) return
+      const targets = [
+        sessionId,
+        ...(info.parentSessionId ? [info.parentSessionId] : []),
+      ]
+      for (const binding of store.listBindings({
+        scope: 'subagent',
+        active: true,
+      })) {
+        if (!targets.includes(binding.sessionId)) continue
+        if (binding.archivePolicy !== 'on_task_end') continue
+        store.setPromptStatus(binding.promptId, 'archived', {
+          actor: 'subagent',
+          reason: 'task ended',
+        })
+      }
+    } catch (error) {
+      reportFailure(ctx, 'agent/disposed', error)
     }
   })
 }

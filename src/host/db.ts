@@ -131,7 +131,9 @@ export function openDatabase(options: OpenDatabaseOptions): Database {
   db.exec('PRAGMA synchronous = NORMAL')
   db.exec('PRAGMA foreign_keys = ON')
   // Wait instead of throwing SQLITE_BUSY when another writer holds the lock.
-  db.exec('PRAGMA busy_timeout = 5000')
+  // The wait is short on purpose: node:sqlite is fully synchronous, so a lock
+  // wait blocks the host's event loop — and with it the Web GUI's connection.
+  db.exec('PRAGMA busy_timeout = 1000')
 
   const version = migrate(db, logger)
 
